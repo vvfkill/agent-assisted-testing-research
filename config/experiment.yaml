@@ -1,11 +1,13 @@
 ollama:
-  host: http://localhost:11434
+  host: http://127.0.0.1:11434
   model: qwen3:4b
-  timeout_seconds: 180
+  timeout_seconds: 90
   temperature: 0.1
   seed: 42
-  max_tokens: 3000
+  max_tokens: 1200
   retries: 1
+  context_tokens: 4096
+  thinking: false
 experiment:
   pilot_datasets: [AUTH-001]
   pilot_methods: [single-prompt, sequential-prompt, multi-agent]

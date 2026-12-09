@@ -1,0 +1,57 @@
+import asyncio,hashlib,json,subprocess,time,uuid
+from datetime import datetime,timezone
+from pathlib import Path
+import yaml
+ROOT=Path(__file__).resolve().parents[2]
+def load_config():return yaml.safe_load((ROOT/'config/experiment.yaml').read_text(encoding='utf-8'))
+def load_requirements(d):return json.loads((ROOT/'datasets/requirements'/f'{d}.json').read_text(encoding='utf-8'))
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def revision():
+ try:return subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True,stderr=subprocess.DEVNULL).strip()
+ except Exception:return None
+def usage_total(usages):
+ vals=list(usages.values());return {'calls':sum(v.calls for v in vals),'input_tokens':sum(v.input_tokens for v in vals if v.input_tokens is not None) if any(v.input_tokens is not None for v in vals) else None,'output_tokens':sum(v.output_tokens for v in vals if v.output_tokens is not None) if any(v.output_tokens is not None for v in vals) else None,'generation_seconds':sum(v.generation_seconds for v in vals)}
+async def execute(d,method,rep=1):
+ from src.baselines.single_prompt import run as single
+ from src.baselines.sequential_prompt import run as sequential
+ from src.orchestration.workflow import run as multi
+ c=load_config();r=load_requirements(d); dest=ROOT/'results/raw';dest.mkdir(parents=True,exist_ok=True)
+ runid=f'{d}_{method}_r{rep}_{datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")}_{uuid.uuid4().hex[:6]}';path=dest/f'{runid}.json'
+ ref=json.loads((ROOT/'datasets/reference'/f'{d}.json').read_text(encoding='utf-8'))
+ data={'run_id':runid,'status':'running','dataset_id':d,'method':method,'replicate':rep,'result':None,'raw_responses':{},'usage':{'calls':0,'input_tokens':None,'output_tokens':None},'timing':{'generation_seconds':0.0,'human_active_seconds':None,'waiting_seconds':None,'review_seconds':None,'correction_seconds':None},'metadata':{'model':c['ollama']['model'],'host':c['ollama']['host'],'temperature':c['ollama']['temperature'],'seed':c['ollama'].get('seed'),'max_tokens':c['ollama']['max_tokens'],'context_tokens':c['ollama']['context_tokens'],'thinking':c['ollama']['thinking'],'dataset_sha256':sha(ROOT/'datasets/requirements'/f'{d}.json'),'config_sha256':sha(ROOT/'config/experiment.yaml'),'reference_version':ref.get('reference_version'),'git_commit':revision(),'started_at':datetime.now(timezone.utc).isoformat()}}
+ path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8'); started=time.monotonic()
+ try:
+  if method=='single-prompt': result,raw,usages=await single(c,r)
+  elif method=='sequential-prompt': result,raw,usages=await sequential(c,r)
+  elif method=='multi-agent': result,raw,usages=await multi(c,r)
+  elif method=='multi-agent-no-review': result,raw,usages=await multi(c,r,True)
+  else:raise ValueError(f'Неизвестный метод: {method}')
+  data['result']=result.model_dump();data['raw_responses']=raw;data['usage']=usage_total(usages);data['usage']['per_agent']={n:{'calls':u.calls,'input_tokens':u.input_tokens,'output_tokens':u.output_tokens,'generation_seconds':u.generation_seconds} for n,u in usages.items()};data['timing']['generation_seconds']=data['usage']['generation_seconds'];data['status']='completed'
+ except Exception as e:
+  data['status']='failed';data['error_type']=type(e).__name__;data['error']=str(e);data['raw_responses'].update({f'ошибка_{i+1}':v for i,v in enumerate(getattr(e,'raw_responses',[]))})
+  u=getattr(e,'usage',None)
+  if u:data['usage'].update(calls=u.calls,input_tokens=u.input_tokens,output_tokens=u.output_tokens);data['timing']['generation_seconds']=u.generation_seconds
+ finally:
+  data['timing']['wall_seconds']=time.monotonic()-started;data['metadata']['ended_at']=datetime.now(timezone.utc).isoformat();path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+ print(f"{data['status'].upper()}: {runid}; вызовов={data['usage']['calls']}; время={data['timing']['wall_seconds']:.1f} с")
+ if data['status']=='failed':print('Ошибка: '+data.get('error',''))
+ return data
+
+def exists(d,m,r):
+ for p in (ROOT/'results/raw').glob('*.json'):
+  try:x=json.loads(p.read_text(encoding='utf-8'))
+  except Exception:continue
+  if x.get('status')=='completed' and (x.get('dataset_id'),x.get('method'),x.get('replicate'))==(d,m,r):return True
+ return False
+async def run_experiment(mode='pilot',dataset=None,method=None,resume=False):
+ c=load_config()
+ if dataset:ds=[dataset];ms=[method or 'multi-agent'];reps=1
+ elif mode=='pilot':ds=c['experiment']['pilot_datasets'];ms=c['experiment']['pilot_methods'];reps=1
+ else:ds=c['experiment']['full_datasets'];ms=c['experiment']['full_methods'];reps=c['experiment']['repeats']
+ total=len(ds)*len(ms)*reps;fail=0;print(f'Эксперимент {mode}: {total} запусков')
+ for d in ds:
+  for m in ms:
+   for r in range(1,reps+1):
+    if resume and exists(d,m,r):print(f'Пропуск готового запуска: {d} / {m} / {r}');continue
+    fail+=int((await execute(d,m,r))['status']!='completed')
+ print(f'Успешно: {total-fail}/{total}; ошибок: {fail}');return fail

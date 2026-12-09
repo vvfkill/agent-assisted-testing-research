@@ -1,21 +1,13 @@
 [build-system]
 requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
-
 [project]
 name = "agent-assisted-testing-research"
 version = "0.1.0"
 description = "Исследовательский прототип поддержки ручного тестирования"
 requires-python = ">=3.11,<3.13"
-dependencies = [
-  "pydantic>=2.7,<3",
-  "pandas>=2.2,<3",
-  "matplotlib>=3.8,<4",
-  "PyYAML>=6,<7",
-]
-
+dependencies = ["pydantic>=2.7,<3", "pandas>=2.2,<3", "matplotlib>=3.8,<4", "PyYAML>=6,<7"]
 [project.optional-dependencies]
-ollama = ["agent-framework-ollama>=1.0.0b261112", "agent-framework>=1.0.0b261112"]
-
+ollama = ["agent-framework-core==1.26.0", "agent-framework-ollama==1.0.0b261112"]
 [tool.setuptools.packages.find]
 where = ["src"]
