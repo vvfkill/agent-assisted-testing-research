@@ -52,7 +52,7 @@ async def resume_pending_reviews():
  for path in (ROOT/'results/raw').glob('*.json'):
   try:data=json.loads(path.read_text(encoding='utf-8'))
   except Exception:continue
-  if data.get('status')=='failed' and data.get('method')=='multi-agent' and 'pre_review' in data.get('raw_responses',{}): pending.append((path,data))
+  if data.get('status')=='failed' and data.get('method')=='multi-agent' and 'pre_review' in data.get('raw_responses',{}) and data['raw_responses']['pre_review'].get('checks') and all(k in data['raw_responses'] for k in ('requirements_agent','functional_agent','negative_agent','coverage_agent')): pending.append((path,data))
  for path,data in pending:
   config=load_config();requirements=load_requirements(data['dataset_id']);draft=data['raw_responses']['pre_review'];started=time.monotonic()
   try:
