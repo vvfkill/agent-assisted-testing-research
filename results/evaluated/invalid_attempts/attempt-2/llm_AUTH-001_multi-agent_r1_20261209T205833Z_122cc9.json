@@ -1,0 +1,65 @@
+{
+  "run_id": "AUTH-001_multi-agent_r1_20261209T205833Z_122cc9",
+  "assessment_type": "LLM_PRELIMINARY",
+  "independent_expert": false,
+  "reference_approval_status": "DRAFT",
+  "model": "qwen3:4b",
+  "assessment": {
+    "matched_reference_ids": [
+      "AUTH-001-REF-01",
+      "AUTH-001-REF-02",
+      "AUTH-001-REF-03",
+      "AUTH-001-REF-04",
+      "AUTH-001-REF-05",
+      "AUTH-001-REF-06",
+      "AUTH-001-REF-07",
+      "AUTH-001-REF-08",
+      "AUTH-001-REF-09",
+      "AUTH-001-REF-10"
+    ],
+    "valid_check_ids": [
+      "AUTH-001-Q01",
+      "AUTH-001-Q02",
+      "AUTH-001-Q03"
+    ],
+    "unsupported_check_ids": [
+      "AUTH-001-Q01",
+      "AUTH-001-Q02",
+      "AUTH-001-Q03"
+    ],
+    "duplicate_check_pairs": [
+      [
+        "AUTH-001-Q01",
+        "AUTH-001-Q02"
+      ],
+      [
+        "AUTH-001-Q01",
+        "AUTH-001-Q03"
+      ],
+      [
+        "AUTH-001-Q02",
+        "AUTH-001-Q03"
+      ]
+    ],
+    "matched_question_ids": [
+      "AUTH-001-Q01",
+      "AUTH-001-Q02",
+      "AUTH-001-Q03"
+    ],
+    "rationales": {
+      "AUTH-001-Q01": "Есть ли ограничение числа попыток входа и срок блокировки? - Не упомянуто в эталонных проверках",
+      "AUTH-001-Q02": "Каков срок действия сессии и правила её завершения? - Не упомянуто в эталонных проверках",
+      "AUTH-001-Q03": "Нормализуются ли регистр и пробелы в электронной почте? - Не упомянуто в эталонных проверках"
+    }
+  },
+  "errors": [],
+  "usage": {
+    "calls": 1,
+    "input_tokens": null,
+    "output_tokens": null,
+    "generation_seconds": 12.54181983298622
+  },
+  "raw_responses": [
+    "{\n  \"matched_reference_ids\": [\n    \"AUTH-001-REF-01\",\n    \"AUTH-001-REF-02\",\n    \"AUTH-001-REF-03\",\n    \"AUTH-001-REF-04\",\n    \"AUTH-001-REF-05\",\n    \"AUTH-001-REF-06\",\n    \"AUTH-001-REF-07\",\n    \"AUTH-001-REF-08\",\n    \"AUTH-001-REF-09\",\n    \"AUTH-001-REF-10\"\n  ],\n  \"valid_check_ids\": [\n    \"AUTH-001-Q01\",\n    \"AUTH-001-Q02\",\n    \"AUTH-001-Q03\"\n  ],\n  \"unsupported_check_ids\": [\n    \"AUTH-001-Q01\",\n    \"AUTH-001-Q02\",\n    \"AUTH-001-Q03\"\n  ],\n  \"duplicate_check_pairs\": [\n    [\n      \"AUTH-001-Q01\",\n      \"AUTH-001-Q02\"\n    ],\n    [\n      \"AUTH-001-Q01\",\n      \"AUTH-001-Q03\"\n    ],\n    [\n      \"AUTH-001-Q02\",\n      \"AUTH-001-Q03\"\n    ]\n  ],\n  \"matched_question_ids\": [\n    \"AUTH-001-Q01\",\n    \"AUTH-001-Q02\",\n    \"AUTH-001-Q03\"\n  ],\n  \"rationales\": {\n    \"AUTH-001-Q01\": \"Есть ли ограничение числа попыток входа и срок блокировки? - Не упомянуто в эталонных проверках\",\n    \"AUTH-001-Q02\": \"Каков срок действия сессии и правила её завершения? - Не упомянуто в эталонных проверках\",\n    \"AUTH-001-Q03\": \"Нормализуются ли регистр и пробелы в электронной почте? - Не упомянуто в эталонных проверках\"\n  }\n}"
+  ]
+}

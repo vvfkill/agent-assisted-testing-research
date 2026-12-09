@@ -1,0 +1,22 @@
+{
+  "run_id": "AUTH-001_single-prompt_r1_20261209T204145Z_11377c",
+  "assessment_type": "LLM_PRELIMINARY",
+  "independent_expert": false,
+  "reference_approval_status": "DRAFT",
+  "model": "qwen3:4b",
+  "assessment": null,
+  "errors": [
+    "reference_matches содержит ID вне эталона; duplicate_candidate_check_pairs должен содержать пары существующих candidate IDs",
+    "duplicate_candidate_check_pairs должен содержать пары существующих candidate IDs; Не хватает обоснований для сопоставленных эталонных проверок"
+  ],
+  "usage": {
+    "calls": 2,
+    "input_tokens": null,
+    "output_tokens": null,
+    "generation_seconds": 39.086417250102386
+  },
+  "raw_responses": [
+    "{\n  \"reference_matches\": {\n    \"AUTH-001-Q01\": [\n      \"C01\"\n    ],\n    \"AUTH-001-Q02\": [\n      \"C01\",\n      \"C02\",\n      \"C03\",\n      \"C04\",\n      \"C05\"\n    ],\n    \"AUTH-001-Q03\": [\n      \"C02\"\n    ]\n  },\n  \"valid_candidate_check_ids\": [\n    \"C01\",\n    \"C02\",\n    \"C03\",\n    \"C04\",\n    \"C05\"\n  ],\n  \"unsupported_candidate_check_ids\": [],\n  \"duplicate_candidate_check_pairs\": [\n    [\n      \"C01\",\n      \"AUTH-001-Q01\"\n    ],\n    [\n      \"C02\",\n      \"AUTH-001-Q03\"\n    ]\n  ],\n  \"matched_reference_question_ids\": [\n    \"AUTH-001-Q01\",\n    \"AUTH-001-Q02\",\n    \"AUTH-001-Q03\"\n  ],\n  \"rationales\": {\n    \"AUTH-001-Q01\": \"C01 проверяет обязательные поля, но не упоминает ограничение попыток входа и блокировку, поэтому не покрывает вопрос о количестве попыток и блокировке.\",\n    \"AUTH-001-Q02\": \"C01 проверяет обязательные поля, C02 проверяет формат почты, C03 проверяет корректность учётных данных, C04 проверяет ошибку при неверных данных, C05 проверяет блокировку пользователя — все эти проверки относятся к сессиям и их управлению.\",\n    \"AUTH-001-Q03\": \"C02 проверяет формат электронной почты, что включает нормализацию регистра и пробелов.\"\n  }\n}",
+    "{\n  \"reference_matches\": {\n    \"AUTH-001-REF-01\": [\n      \"C01\"\n    ],\n    \"AUTH-001-REF-02\": [\n      \"C01\"\n    ],\n    \"AUTH-001-REF-03\": [\n      \"C02\"\n    ],\n    \"AUTH-001-REF-04\": [\n      \"C03\"\n    ],\n    \"AUTH-001-REF-05\": [\n      \"C04\"\n    ],\n    \"AUTH-001-REF-06\": [\n      \"C05\"\n    ],\n    \"AUTH-001-REF-07\": [\n      \"C01\"\n    ],\n    \"AUTH-001-REF-08\": [\n      \"C03\"\n    ],\n    \"AUTH-001-REF-09\": [\n      \"C03\"\n    ],\n    \"AUTH-001-REF-10\": [\n      \"C03\"\n    ]\n  },\n  \"valid_candidate_check_ids\": [\n    \"C01\",\n    \"C02\",\n    \"C03\",\n    \"C04\",\n    \"C05\"\n  ],\n  \"unsupported_candidate_check_ids\": [],\n  \"duplicate_candidate_check_pairs\": [\n    [\n      \"C01\",\n      \"AUTH-001-REF-01\"\n    ],\n    [\n      \"C01\",\n      \"AUTH-001-REF-02\"\n    ],\n    [\n      \"C01\",\n      \"AUTH-001-REF-07\"\n    ],\n    [\n      \"C03\",\n      \"AUTH-001-REF-04\"\n    ],\n    [\n      \"C03\",\n      \"AUTH-001-REF-08\"\n    ],\n    [\n      \"C03\",\n      \"AUTH-001-REF-09\"\n    ],\n    [\n      \"C03\",\n      \"AUTH-001-REF-10\"\n    ]\n  ],\n  \"matched_reference_question_ids\": [\n    \"AUTH-001-Q01\",\n    \"AUTH-001-Q02\",\n    \"AUTH-001-Q03\"\n  ],\n  \"rationales\": {\n    \"AUTH-001-Q01\": \"Есть ли ограничение числа попыток входа и срок блокировки? - Не покрыто кандидатскими проверками\",\n    \"AUTH-001-Q02\": \"Каков срок действия сессии и правила её завершения? - Не покрыто кандидатскими проверками\",\n    \"AUTH-001-Q03\": \"Нормализуются ли регистр и пробелы в электронной почте? - Не покрыто кандидатскими проверками\"\n  }\n}"
+  ]
+}

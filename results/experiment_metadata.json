@@ -1,0 +1,19 @@
+{
+  "model": "qwen3:4b",
+  "successful_runs": 3,
+  "failed_runs": 5,
+  "methods": [
+    "multi-agent",
+    "sequential-prompt",
+    "single-prompt"
+  ],
+  "run_ids": [
+    "AUTH-001_sequential-prompt_r1_20261209T204823Z_8c2d3d",
+    "AUTH-001_multi-agent_r1_20261209T205833Z_122cc9",
+    "AUTH-001_single-prompt_r1_20261209T204145Z_11377c"
+  ],
+  "tokens_available": 0,
+  "reference_statuses": [
+    "DRAFT"
+  ]
+}

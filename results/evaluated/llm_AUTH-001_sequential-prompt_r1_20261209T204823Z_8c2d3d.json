@@ -1,0 +1,22 @@
+{
+  "run_id": "AUTH-001_sequential-prompt_r1_20261209T204823Z_8c2d3d",
+  "assessment_type": "LLM_PRELIMINARY",
+  "independent_expert": false,
+  "reference_approval_status": "DRAFT",
+  "model": "qwen3:4b",
+  "assessment": null,
+  "errors": [
+    "reference_matches содержит ID вне эталона; reference_matches должен ссылаться только на существующие candidate check IDs; valid_candidate_check_ids содержит несуществующий candidate ID; unsupported_candidate_check_ids содержит несуществующий candidate ID; duplicate_candidate_check_pairs должен содержать пары существующих candidate IDs",
+    "reference_matches должен ссылаться только на существующие candidate check IDs; valid_candidate_check_ids содержит несуществующий candidate ID; unsupported_candidate_check_ids содержит несуществующий candidate ID; duplicate_candidate_check_pairs должен содержать пары существующих candidate IDs; Не хватает обоснований для сопоставленных эталонных проверок"
+  ],
+  "usage": {
+    "calls": 2,
+    "input_tokens": null,
+    "output_tokens": null,
+    "generation_seconds": 34.526706666103564
+  },
+  "raw_responses": [
+    "{\n  \"reference_matches\": {\n    \"AUTH-001-Q01\": [\n      \"AUTH-001-REF-06\"\n    ],\n    \"AUTH-001-Q02\": [\n      \"AUTH-001-REF-09\"\n    ],\n    \"AUTH-001-Q03\": [\n      \"AUTH-001-REF-03\"\n    ]\n  },\n  \"valid_candidate_check_ids\": [\n    \"AUTH-001-REF-06\",\n    \"AUTH-001-REF-09\",\n    \"AUTH-001-REF-03\"\n  ],\n  \"unsupported_candidate_check_ids\": [\n    \"AUTH-001-REF-01\",\n    \"AUTH-001-REF-02\",\n    \"AUTH-001-REF-04\",\n    \"AUTH-001-REF-05\",\n    \"AUTH-001-REF-07\",\n    \"AUTH-001-REF-08\"\n  ],\n  \"duplicate_candidate_check_pairs\": [\n    [\n      \"AUTH-001-REF-06\",\n      \"AUTH-001-REF-09\",\n      \"AUTH-001-REF-03\"\n    ]\n  ],\n  \"matched_reference_question_ids\": [\n    \"AUTH-001-Q01\",\n    \"AUTH-001-Q02\",\n    \"AUTH-001-Q03\"\n  ],\n  \"rationales\": {\n    \"AUTH-001-Q01\": \"AUTH-001-REF-06 описывает, что заблокированный пользователь не может авторизоваться даже при корректных учётных данных, что косвенно указывает на ограничение попыток входа и срок блокировки.\",\n    \"AUTH-001-Q02\": \"AUTH-001-REF-09 описывает создание сессии при успешной авторизации и её отсутствие при неуспешной, что касается срока действия сессии и правил её завершения.\",\n    \"AUTH-001-Q03\": \"AUTH-001-REF-03 описывает вывод сообщения об ошибке при некорректном формате электронной почты, что подразумевает нормализацию регистра и пробелов в электронной почте.\"\n  }\n}",
+    "{\n  \"reference_matches\": {\n    \"AUTH-001-REF-01\": [\n      \"AUTH-001-Q01\"\n    ],\n    \"AUTH-001-REF-02\": [\n      \"AUTH-001-Q02\"\n    ],\n    \"AUTH-001-REF-03\": [\n      \"AUTH-001-Q03\"\n    ],\n    \"AUTH-001-REF-04\": [\n      \"AUTH-001-Q02\"\n    ],\n    \"AUTH-001-REF-05\": [\n      \"AUTH-001-Q01\"\n    ],\n    \"AUTH-001-REF-06\": [\n      \"AUTH-001-Q01\"\n    ],\n    \"AUTH-001-REF-07\": [\n      \"AUTH-001-Q02\"\n    ],\n    \"AUTH-001-REF-08\": [\n      \"AUTH-001-Q02\"\n    ],\n    \"AUTH-001-REF-09\": [\n      \"AUTH-001-Q01\"\n    ],\n    \"AUTH-001-REF-10\": [\n      \"AUTH-001-Q02\"\n    ]\n  },\n  \"valid_candidate_check_ids\": [\n    \"AUTH-001-C01\",\n    \"AUTH-001-C02\",\n    \"AUTH-001-C03\"\n  ],\n  \"unsupported_candidate_check_ids\": [\n    \"AUTH-001-C04\",\n    \"AUTH-001-C05\"\n  ],\n  \"duplicate_candidate_check_pairs\": [\n    [\n      \"AUTH-001-C01\",\n      \"AUTH-001-C02\"\n    ],\n    [\n      \"AUTH-001-C01\",\n      \"AUTH-001-C03\"\n    ]\n  ],\n  \"matched_reference_question_ids\": [\n    \"AUTH-001-Q01\",\n    \"AUTH-001-Q02\",\n    \"AUTH-001-Q03\"\n  ],\n  \"rationales\": {\n    \"AUTH-001-C01\": \"Проверка на обязательность заполнения полей логина и пароля\",\n    \"AUTH-001-C02\": \"Проверка на корректность электронной почты\",\n    \"AUTH-001-C03\": \"Проверка на создание сессии при успешной авторизации\"\n  }\n}"
+  ]
+}

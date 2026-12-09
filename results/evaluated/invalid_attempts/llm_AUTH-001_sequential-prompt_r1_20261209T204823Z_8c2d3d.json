@@ -1,0 +1,25 @@
+{
+  "run_id": "AUTH-001_sequential-prompt_r1_20261209T204823Z_8c2d3d",
+  "assessment_type": "LLM_PRELIMINARY",
+  "independent_expert": false,
+  "reference_approval_status": "DRAFT",
+  "model": "qwen3:4b",
+  "assessment": {
+    "matched_reference_ids": [],
+    "valid_check_ids": [],
+    "unsupported_check_ids": [],
+    "duplicate_check_pairs": [],
+    "matched_question_ids": [],
+    "rationales": {}
+  },
+  "errors": [],
+  "usage": {
+    "calls": 1,
+    "input_tokens": null,
+    "output_tokens": null,
+    "generation_seconds": 6.72241341706831
+  },
+  "raw_responses": [
+    "{\n  \"matched_reference_ids\": [],\n  \"valid_check_ids\": [],\n  \"unsupported_check_ids\": [],\n  \"duplicate_check_pairs\": [],\n  \"matched_question_ids\": [],\n  \"rationales\": {}\n}"
+  ]
+}
