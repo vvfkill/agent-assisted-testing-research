@@ -6,7 +6,7 @@ class StrictModel(BaseModel):
     model_config=ConfigDict(extra='forbid')
 class Check(StrictModel):
     id:str; title:str; type:CheckType; preconditions:str; action:str; expected_result:str
-    requirement_ids:list[str]=Field(default_factory=list); rationale:str; evidence:str; status:Status
+    requirement_ids:list[str]; rationale:str; evidence:str; status:Status
 class GenerationResult(StrictModel):
     dataset_id:str; method:str; checks:list[Check]=Field(default_factory=list)
     clarification_questions:list[str]=Field(default_factory=list); hypotheses:list[str]=Field(default_factory=list)

@@ -12,7 +12,7 @@ source .venv/bin/activate
 pip install -e '.[ollama]'
 ```
 
-Зависимости Agent Framework закреплены на `agent-framework-core==1.26.0` и `agent-framework-ollama==1.0.0b261112`. Выбранная стабильная версия core исключает известные скомпрометированные релизы meta-пакета `agent-framework` 1.26.1 и 1.26.2. Конфигурация в `config/experiment.yaml`: Ollama `http://127.0.0.1:11434`, модель `qwen3:4b`, температура 0.1, seed 42, выход до 1200 токенов, контекст 4096, thinking выключен.
+Зависимости Agent Framework закреплены на `agent-framework-core==1.26.0` и `agent-framework-ollama==1.0.0b261112`. Выбранная стабильная версия core исключает известные скомпрометированные релизы meta-пакета `agent-framework` 1.26.1 и 1.26.2. Конфигурация в `config/experiment.yaml`: Ollama `http://127.0.0.1:11434`, модель `qwen3:4b`, температура 0.1, seed 42, выход до 1800 токенов, контекст 4096, thinking выключен.
 
 Убедитесь, что Ollama запущена и модель уже доступна: `ollama list`. Скачивание модели проектом не выполняется.
 

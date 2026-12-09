@@ -10,9 +10,10 @@ class ModelPayload(BaseModel):
     uncovered_requirement_ids:list[str]
     errors:list[str]
 from src.orchestration.llm import LocalAgent
-BASE='Отвечай на русском. Не добавляй бизнес-логику, которой нет в требованиях. Подтверждённое маркируй SUPPORTED, неизвестное NEEDS_CLARIFICATION или HYPOTHESIS. Пиши кратко, ссылайся на R-ID и цитируй требование в evidence.'
+BASE='Отвечай на русском. Не добавляй бизнес-логику, которой нет в требованиях. Заполни все поля каждого сценария, обязательно укажи requirement_ids. Возвращай проверки в checks, не подменяй их списком errors. Подтверждённое маркируй SUPPORTED, неизвестное NEEDS_CLARIFICATION или HYPOTHESIS. Поля пиши кратко.'
 class StructuredOutputError(ValueError):
     def __init__(self,message,raw,usage): super().__init__(message); self.raw_responses=raw; self.usage=usage
+def brief(r): return {k:r[k] for k in ('dataset_id','module','complexity','description','requirements','known_gaps') if k in r}
 def create_agent(config,name,role): return LocalAgent(config,name,BASE+' '+role)
 def payload(s):
     s=re.sub(r'^```(?:json)?\s*|\s*```$','',s.strip(),flags=re.I); a=s.find('{'); b=s.rfind('}')
