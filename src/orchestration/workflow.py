@@ -12,6 +12,7 @@ def merge(dataset_id,parts):
    k=(c.action.casefold().strip(),c.expected_result.casefold().strip())
    if k not in seen: checks.append(c);seen.add(k)
   questions+=p.clarification_questions; hypotheses+=p.hypotheses; uncovered+=p.uncovered_requirement_ids
+ for i,check in enumerate(checks,1): check.id=f'MA-{i:03d}'
  return GenerationResult(dataset_id=dataset_id,method='multi-agent',checks=checks,clarification_questions=list(dict.fromkeys(questions)),hypotheses=list(dict.fromkeys(hypotheses)),uncovered_requirement_ids=list(dict.fromkeys(uncovered)))
 async def run(c,r,no_review=False):
  raw={};usages={}
