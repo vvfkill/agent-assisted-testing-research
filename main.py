@@ -23,7 +23,7 @@ def main():
  r=sub.add_parser('run');r.add_argument('--mode',choices=['pilot','full'],default='pilot');r.add_argument('--dataset');r.add_argument('--method',choices=['single-prompt','sequential-prompt','multi-agent','multi-agent-no-review']);r.add_argument('--resume',action='store_true')
  m=sub.add_parser('import-manual');m.add_argument('file')
  a=sub.add_parser('agents');a.add_argument('dataset');a.add_argument('--latest',action='store_true')
- sub.add_parser('evaluate');sub.add_parser('report');sub.add_parser('export-expert');args=p.parse_args()
+ ev=sub.add_parser('evaluate');ev.add_argument('--llm',action='store_true',help='Добавить предварительную LLM-оценку (не экспертную)');sub.add_parser('report');sub.add_parser('export-expert');args=p.parse_args()
  if args.cmd=='validate-datasets':return validate()
  if args.cmd=='run':
   fails=asyncio.run(run_experiment(args.mode,args.dataset,args.method,args.resume));evaluate_all();report();return int(fails>0)
@@ -39,7 +39,11 @@ def main():
     print(d['run_id'],d['status']);print(json.dumps(d['raw_responses'],ensure_ascii=False,indent=2))
     if args.latest:break
   return 0
- if args.cmd=='evaluate':print('Обработано:',evaluate_all());return 0
+ if args.cmd=='evaluate':
+  if args.llm:
+   from src.evaluation.llm_evaluator import evaluate_with_llm
+   print('LLM-оценено:',asyncio.run(evaluate_with_llm()))
+  print('Обработано:',evaluate_all());return 0
  if args.cmd=='report':print('В отчёте:',report());return 0
  if args.cmd=='export-expert':print('Строк:',export_expert());return 0
  return 0

@@ -30,9 +30,10 @@ async def execute(d,method,rep=1):
   result.uncovered_requirement_ids=sorted(known-covered)
   data['result']=result.model_dump();data['raw_responses']=raw;data['usage']=usage_total(usages);data['usage']['per_agent']={n:{'calls':u.calls,'input_tokens':u.input_tokens,'output_tokens':u.output_tokens,'generation_seconds':u.generation_seconds} for n,u in usages.items()};data['timing']['generation_seconds']=data['usage']['generation_seconds'];data['status']='completed'
  except Exception as e:
-  data['status']='failed';data['error_type']=type(e).__name__;data['error']=str(e);data['raw_responses'].update({f'ошибка_{i+1}':v for i,v in enumerate(getattr(e,'raw_responses',[]))})
-  u=getattr(e,'usage',None)
-  if u:data['usage'].update(calls=u.calls,input_tokens=u.input_tokens,output_tokens=u.output_tokens);data['timing']['generation_seconds']=u.generation_seconds
+  data['status']='failed';data['error_type']=type(e).__name__;data['error']=str(e);data['raw_responses'].update(getattr(e,'partial_raw_responses',{}))
+  failed_usages=getattr(e,'partial_usages',{})
+  if failed_usages:
+   data['usage']=usage_total(failed_usages);data['usage']['per_agent']={n:{'calls':u.calls,'input_tokens':u.input_tokens,'output_tokens':u.output_tokens,'generation_seconds':u.generation_seconds} for n,u in failed_usages.items()};data['timing']['generation_seconds']=data['usage']['generation_seconds']
  finally:
   data['timing']['wall_seconds']=time.monotonic()-started;data['metadata']['ended_at']=datetime.now(timezone.utc).isoformat();path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
  print(f"{data['status'].upper()}: {runid}; вызовов={data['usage']['calls']}; время={data['timing']['wall_seconds']:.1f} с")

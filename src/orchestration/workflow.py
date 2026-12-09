@@ -14,15 +14,20 @@ def merge(dataset_id,parts):
   questions+=p.clarification_questions; hypotheses+=p.hypotheses; uncovered+=p.uncovered_requirement_ids
  return GenerationResult(dataset_id=dataset_id,method='multi-agent',checks=checks,clarification_questions=list(dict.fromkeys(questions)),hypotheses=list(dict.fromkeys(hypotheses)),uncovered_requirement_ids=list(dict.fromkeys(uncovered)))
 async def run(c,r,no_review=False):
- raw={}; usages={}
- a,txt,u=await analyze(c,r);raw['requirements_agent']=txt;usages['requirements_agent']=u
- f,txt,u=await generate(c,r,a.model_dump());raw['functional_agent']=txt;usages['functional_agent']=u
- n,txt,u=await negative(c,r,a.model_dump());raw['negative_agent']=txt;usages['negative_agent']=u
- d=merge(r['dataset_id'],[f,n])
- cov,txt,u=await complete(c,r,d.model_dump());raw['coverage_agent']=txt;usages['coverage_agent']=u
- d=merge(r['dataset_id'],[d,cov]);raw['pre_review']=d.model_dump()
- if not no_review:return await finish_review(c,r,d,raw,usages)
- return d,raw,usages
-async def finish_review(c,r,d,raw,usages):
- result,txt,u=await review(c,r,d.model_dump());raw['review_agent']=txt;usages['review_agent']=u
- return result,raw,usages
+ raw={};usages={}
+ try:
+  a,txt,u=await analyze(c,r);raw['requirements_agent']=txt;usages['requirements_agent']=u
+  f,txt,u=await generate(c,r,a.model_dump());raw['functional_agent']=txt;usages['functional_agent']=u
+  n,txt,u=await negative(c,r,a.model_dump());raw['negative_agent']=txt;usages['negative_agent']=u
+  d=merge(r['dataset_id'],[f,n])
+  cov,txt,u=await complete(c,r,d.model_dump());raw['coverage_agent']=txt;usages['coverage_agent']=u
+  d=merge(r['dataset_id'],[d,cov]);raw['pre_review']=d.model_dump()
+  if no_review:return d,raw,usages
+  result,txt,u=await review(c,r,d.model_dump());raw['review_agent']=txt;usages['review_agent']=u
+  return result,raw,usages
+ except Exception as exc:
+  raw.update({f'ошибка_{i+1}':v for i,v in enumerate(getattr(exc,'raw_responses',[]))})
+  current=getattr(exc,'usage',None)
+  if current is not None:usages['ошибочный_этап']=current
+  exc.partial_raw_responses=raw;exc.partial_usages=usages
+  raise

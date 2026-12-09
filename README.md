@@ -26,6 +26,7 @@ python main.py run --dataset AUTH-001 --method multi-agent
 python main.py agents AUTH-001 --latest
 python main.py import-manual path/to/manual.json
 python main.py evaluate
+python main.py evaluate --llm  # предварительная, не экспертная оценка
 python main.py export-expert
 python main.py report
 ```
