@@ -25,6 +25,10 @@ class LocalAgent:
         except asyncio.TimeoutError as exc: raise TimeoutError(f'Таймаут модели: {self.timeout} сек.') from exc
         finally: self.usage.generation_seconds+=time.monotonic()-started
         usage=getattr(response,'usage_details',None)
+        if usage is None:
+            for message in getattr(response,'messages',[]):
+                for content in getattr(message,'contents',[]):
+                    if getattr(content,'type',None)=='usage': usage=getattr(content,'usage_details',None)
         if usage:
             a=getattr(usage,'input_token_count',None); b=getattr(usage,'output_token_count',None)
             if a is not None: self.usage.input_tokens=(self.usage.input_tokens or 0)+a
