@@ -16,12 +16,12 @@ def evaluate_all():
   if llmpath.exists():
    llm=json.loads(llmpath.read_text(encoding='utf-8'));a=llm.get('assessment')
    if a:
-    m['reference_completeness_pct']=100*len(set(a['matched_reference_ids']))/len(ref['checks']) if ref['checks'] else None
-    m['correctness_pct']=100*len(set(a['valid_check_ids']))/len(d['result'].get('checks',[])) if d['result'].get('checks') else None
-    duplicate_ids={x for pair in a['duplicate_check_pairs'] for x in pair}
+    m['reference_completeness_pct']=100*len(set(a['reference_matches']))/len(ref['checks']) if ref['checks'] else None
+    m['correctness_pct']=100*len(set(a['valid_candidate_check_ids']))/len(d['result'].get('checks',[])) if d['result'].get('checks') else None
+    duplicate_ids={x for pair in a['duplicate_candidate_check_pairs'] for x in pair}
     m['exact_or_semantic_duplicates_pct']=100*len(duplicate_ids)/len(d['result'].get('checks',[])) if d['result'].get('checks') else None
-    m['unsupported_checks_pct']=100*len(set(a['unsupported_check_ids']))/len(d['result'].get('checks',[])) if d['result'].get('checks') else None
-    m['clarification_recall_pct']=100*len(set(a['matched_question_ids']))/len(ref['clarification_questions']) if ref['clarification_questions'] else None
+    m['unsupported_checks_pct']=100*len(set(a['unsupported_candidate_check_ids']))/len(d['result'].get('checks',[])) if d['result'].get('checks') else None
+    m['clarification_recall_pct']=100*len(set(a['matched_reference_question_ids']))/len(ref['clarification_questions']) if ref['clarification_questions'] else None
     m['llm_assessment_type']='Предварительная LLM-оценка, не экспертная'
   outd={'run_id':d['run_id'],'dataset_id':d['dataset_id'],'method':d['method'],'replicate':d['replicate'],'metrics':m,'expert_assessment':None,'llm_assessment':None}
   (out/f"{d['run_id']}.json").write_text(json.dumps(outd,ensure_ascii=False,indent=2)+'\n',encoding='utf-8');n+=1
