@@ -3,13 +3,15 @@ from pathlib import Path
 import pandas as pd
 ROOT=Path(__file__).resolve().parents[2]
 def report():
+ os.environ.setdefault('MPLCONFIGDIR',str(ROOT/'results/.matplotlib-cache'))
  import matplotlib
- os.environ.setdefault('MPLCONFIGDIR',str(ROOT/'results/.matplotlib-cache'));matplotlib.use('Agg')
+ matplotlib.use('Agg')
  import matplotlib.pyplot as plt
  rows=[]
  for p in (ROOT/'results/evaluated').glob('*.json'):
   try:d=json.loads(p.read_text(encoding='utf-8'))
   except Exception:continue
+  if not {'run_id','dataset_id','method','replicate','metrics'}<=set(d):continue
   rows.append({'run_id':d['run_id'],'dataset_id':d['dataset_id'],'method':d['method'],'replicate':d['replicate'],**d['metrics']})
  dest=ROOT/'results';dest.mkdir(exist_ok=True)
  if not rows:
@@ -50,4 +52,4 @@ def export_expert():
   if d.get('status')!='completed':continue
   code=uuid.uuid4().hex[:12];key[code]=d['run_id']
   for c in d['result'].get('checks',[]):rows.append({'blind_code':code,'check_id':c['id'],'title':c['title'],'type':c['type'],'preconditions':c['preconditions'],'action':c['action'],'expected_result':c['expected_result'],'requirement_ids':';'.join(c['requirement_ids']),'expert_validity':'','expert_duplicate_of':'','expert_notes':''})
- pd.DataFrame(rows).to_csv(ROOT/'results/expert_review.csv',index=False);(ROOT/'results/evaluated/blinding_key.json').write_text(json.dumps(key,indent=2)+'\n',encoding='utf-8');return len(rows)
+ pd.DataFrame(rows).to_csv(ROOT/'results/expert_review.csv',index=False);private=ROOT/'results/private';private.mkdir(parents=True,exist_ok=True);(private/'blinding_key.json').write_text(json.dumps(key,indent=2)+'\n',encoding='utf-8');return len(rows)
