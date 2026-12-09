@@ -1,0 +1,15 @@
+ollama:
+  host: http://localhost:11434
+  model: qwen3:4b
+  timeout_seconds: 180
+  temperature: 0.1
+  seed: 42
+  max_tokens: 3000
+  retries: 1
+experiment:
+  pilot_datasets: [AUTH-001]
+  pilot_methods: [single-prompt, sequential-prompt, multi-agent]
+  full_datasets: [AUTH-001, REG-001, SEARCH-001, PASSWORD-001, RBAC-001, PROMO-001, BOOKING-001, REFUND-001, MERGE-001, SYNC-001]
+  full_methods: [single-prompt, sequential-prompt, multi-agent]
+  repeats: 3
+  modes_extra: [multi-agent-no-review]
