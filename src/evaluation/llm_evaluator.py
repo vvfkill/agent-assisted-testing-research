@@ -50,6 +50,6 @@ async def evaluate_with_llm():
             try:
                 value=parse_json(raw);validate_domains(value,reference_ids,question_ids,candidate_ids);payload=value;break
             except Exception as e:errors.append(str(e))
-        result={'run_id':d['run_id'],'assessment_type':'LLM_PRELIMINARY','independent_expert':False,'reference_approval_status':ref['approval_status'],'model':c['ollama']['model'],'assessment':payload.model_dump() if payload else None,'errors':errors,'usage':{'calls':agent.usage.calls,'input_tokens':agent.usage.input_tokens,'output_tokens':agent.usage.output_tokens,'generation_seconds':agent.usage.generation_seconds},'raw_responses':raws}
+        result={'run_id':d['run_id'],'assessment_type':'LLM_PRELIMINARY','independent_expert':False,'reference_approval_status':ref['approval_status'],'model':c['ollama']['model'],'assessment':payload.model_dump() if payload else None,'errors':errors,'usage':{'calls':agent.usage.calls,'input_tokens':agent.usage.input_tokens,'output_tokens':agent.usage.output_tokens,'generation_seconds':agent.usage.generation_seconds,'calls_detail':agent.usage.call_records},'raw_responses':raws}
         outpath.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8');done+=1
     return done

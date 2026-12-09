@@ -28,12 +28,12 @@ async def execute(d,method,rep=1):
   else:raise ValueError(f'Неизвестный метод: {method}')
   covered={rid for check in result.checks for rid in check.requirement_ids};known={item['id'] for item in r['requirements']}
   result.uncovered_requirement_ids=sorted(known-covered)
-  data['result']=result.model_dump();data['raw_responses']=raw;data['usage']=usage_total(usages);data['usage']['per_agent']={n:{'calls':u.calls,'input_tokens':u.input_tokens,'output_tokens':u.output_tokens,'generation_seconds':u.generation_seconds} for n,u in usages.items()};data['timing']['generation_seconds']=data['usage']['generation_seconds'];data['status']='completed'
+  data['result']=result.model_dump();data['raw_responses']=raw;data['usage']=usage_total(usages);data['usage']['per_agent']={n:{'calls':u.calls,'input_tokens':u.input_tokens,'output_tokens':u.output_tokens,'generation_seconds':u.generation_seconds,'calls_detail':u.call_records} for n,u in usages.items()};data['timing']['generation_seconds']=data['usage']['generation_seconds'];data['status']='completed'
  except Exception as e:
   data['status']='failed';data['error_type']=type(e).__name__;data['error']=str(e);data['raw_responses'].update(getattr(e,'partial_raw_responses',{}))
   failed_usages=getattr(e,'partial_usages',{})
   if failed_usages:
-   data['usage']=usage_total(failed_usages);data['usage']['per_agent']={n:{'calls':u.calls,'input_tokens':u.input_tokens,'output_tokens':u.output_tokens,'generation_seconds':u.generation_seconds} for n,u in failed_usages.items()};data['timing']['generation_seconds']=data['usage']['generation_seconds']
+   data['usage']=usage_total(failed_usages);data['usage']['per_agent']={n:{'calls':u.calls,'input_tokens':u.input_tokens,'output_tokens':u.output_tokens,'generation_seconds':u.generation_seconds,'calls_detail':u.call_records} for n,u in failed_usages.items()};data['timing']['generation_seconds']=data['usage']['generation_seconds']
  finally:
   data['timing']['wall_seconds']=time.monotonic()-started;data['metadata']['ended_at']=datetime.now(timezone.utc).isoformat();path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
  print(f"{data['status'].upper()}: {runid}; вызовов={data['usage']['calls']}; время={data['timing']['wall_seconds']:.1f} с")
@@ -58,7 +58,7 @@ async def resume_pending_reviews():
   try:
    result,raw,usage=await apply_review(config,requirements,draft)
    data['result']=result.model_dump();data['raw_responses']['review_agent']=raw;data['status']='completed';data.pop('error',None);data.pop('error_type',None)
-   old=data.get('usage',{});per=old.get('per_agent',{});per['review_agent']={'calls':usage.calls,'input_tokens':usage.input_tokens,'output_tokens':usage.output_tokens,'generation_seconds':usage.generation_seconds}
+   old=data.get('usage',{});per=old.get('per_agent',{});per['review_agent']={'calls':usage.calls,'input_tokens':usage.input_tokens,'output_tokens':usage.output_tokens,'generation_seconds':usage.generation_seconds,'calls_detail':usage.call_records}
    data['usage']['per_agent']=per;data['usage']['calls']=old.get('calls',0)+usage.calls
    for token in ('input_tokens','output_tokens'):
     val=usage.input_tokens if token=='input_tokens' else usage.output_tokens

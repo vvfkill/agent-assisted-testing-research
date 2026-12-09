@@ -26,7 +26,7 @@ def main():
  ev=sub.add_parser('evaluate');ev.add_argument('--llm',action='store_true',help='Добавить предварительную LLM-оценку (не экспертную)');sub.add_parser('report');sub.add_parser('export-expert');args=p.parse_args()
  if args.cmd=='validate-datasets':return validate()
  if args.cmd=='run':
-  fails=asyncio.run(run_experiment(args.mode,args.dataset,args.method,args.resume));evaluate_all();report();return int(fails>0)
+  fails=asyncio.run(run_experiment(args.mode,args.dataset,args.method,args.resume));evaluate_all();report();export_expert();return int(fails>0)
  if args.cmd=='import-manual':
   d=json.loads(Path(args.file).read_text(encoding='utf-8'));d['method']='manual';d.setdefault('status','completed');d.setdefault('replicate',1);d.setdefault('run_id',f"{d['dataset_id']}_manual_{d['replicate']}");d.setdefault('usage',{'calls':0,'input_tokens':None,'output_tokens':None});d.setdefault('timing',{});d.setdefault('metadata',{'source':'manual import'});d.setdefault('raw_responses',{})
   GenerationResult(dataset_id=d['dataset_id'],method='manual',checks=d.get('checks',[]),clarification_questions=d.get('clarification_questions',[]),hypotheses=d.get('hypotheses',[]),uncovered_requirement_ids=d.get('uncovered_requirement_ids',[]))

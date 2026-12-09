@@ -1,9 +1,11 @@
 import asyncio, time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from typing import Any
 @dataclass
 class Usage:
     calls:int=0; input_tokens:int|None=None; output_tokens:int|None=None; generation_seconds:float=0.0
+    call_records:list[dict]=field(default_factory=list)
 class LocalAgent:
     def __init__(self,config,name,instructions):
         c=config['ollama']; self.model=c['model']; self.host=c['host']; self.timeout=c['timeout_seconds']
@@ -20,17 +22,32 @@ class LocalAgent:
         agent=Agent(client=client,name=self.name,instructions=self.instructions)
         opts={'temperature':self.temperature,'max_tokens':self.max_tokens,'num_ctx':self.context_tokens,'think':False,'response_format':schema}
         if self.seed is not None: opts['seed']=self.seed
-        started=time.monotonic(); self.usage.calls+=1
-        try: response=await asyncio.wait_for(agent.run(prompt,options=opts),timeout=self.timeout)
-        except asyncio.TimeoutError as exc: raise TimeoutError(f'Таймаут модели: {self.timeout} сек.') from exc
-        finally: self.usage.generation_seconds+=time.monotonic()-started
-        usage=getattr(response,'usage_details',None)
-        if usage is None:
-            for message in getattr(response,'messages',[]):
-                for content in getattr(message,'contents',[]):
-                    if getattr(content,'type',None)=='usage': usage=getattr(content,'usage_details',None)
-        if usage:
-            a=getattr(usage,'input_token_count',None); b=getattr(usage,'output_token_count',None)
-            if a is not None: self.usage.input_tokens=(self.usage.input_tokens or 0)+a
-            if b is not None: self.usage.output_tokens=(self.usage.output_tokens or 0)+b
-        return response.text
+        started=time.monotonic(); started_at=datetime.now(timezone.utc).isoformat(); self.usage.calls+=1
+        measurement={'call_index':self.usage.calls,'started_at':started_at,'generation_seconds':None,'input_tokens':None,'output_tokens':None,'status':'running'}
+        self.usage.call_records.append(measurement)
+        try:
+            response=await asyncio.wait_for(agent.run(prompt,options=opts),timeout=self.timeout)
+            measurement['status']='completed'
+            usage=getattr(response,'usage_details',None)
+            if usage is None:
+                for message in getattr(response,'messages',[]):
+                    for content in getattr(message,'contents',[]):
+                        if getattr(content,'type',None)=='usage': usage=getattr(content,'usage_details',None)
+            if isinstance(usage,dict):
+                input_count=usage.get('input_token_count');output_count=usage.get('output_token_count')
+            else:
+                input_count=getattr(usage,'input_token_count',None) if usage else None
+                output_count=getattr(usage,'output_token_count',None) if usage else None
+            measurement['input_tokens']=input_count;measurement['output_tokens']=output_count
+            if input_count is not None:self.usage.input_tokens=(self.usage.input_tokens or 0)+input_count
+            if output_count is not None:self.usage.output_tokens=(self.usage.output_tokens or 0)+output_count
+            return response.text
+        except asyncio.TimeoutError as exc:
+            measurement['status']='timeout'
+            raise TimeoutError(f'Таймаут модели: {self.timeout} сек.') from exc
+        except Exception:
+            measurement['status']='failed'
+            raise
+        finally:
+            duration=time.monotonic()-started;measurement['generation_seconds']=duration
+            self.usage.generation_seconds+=duration
