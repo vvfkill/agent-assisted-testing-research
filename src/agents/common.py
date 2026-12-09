@@ -4,11 +4,11 @@ from src.models.schemas import GenerationResult, Check
 from pydantic import BaseModel, ConfigDict, Field
 class ModelPayload(BaseModel):
     model_config=ConfigDict(extra="forbid")
-    checks:list[Check]=Field(default_factory=list)
-    clarification_questions:list[str]=Field(default_factory=list)
-    hypotheses:list[str]=Field(default_factory=list)
-    uncovered_requirement_ids:list[str]=Field(default_factory=list)
-    errors:list[str]=Field(default_factory=list)
+    checks:list[Check]
+    clarification_questions:list[str]
+    hypotheses:list[str]
+    uncovered_requirement_ids:list[str]
+    errors:list[str]
 from src.orchestration.llm import LocalAgent
 BASE='Отвечай на русском. Не добавляй бизнес-логику, которой нет в требованиях. Подтверждённое маркируй SUPPORTED, неизвестное NEEDS_CLARIFICATION или HYPOTHESIS. Пиши кратко, ссылайся на R-ID и цитируй требование в evidence.'
 class StructuredOutputError(ValueError):
@@ -18,12 +18,13 @@ def payload(s):
     s=re.sub(r'^```(?:json)?\s*|\s*```$','',s.strip(),flags=re.I); a=s.find('{'); b=s.rfind('}')
     if a<0 or b<a: raise ValueError('Ответ не содержит JSON-объекта')
     return s[a:b+1]
-async def invoke(agent,prompt,dataset_id,method):
+async def invoke(agent,prompt,dataset_id,method,expect_checks=True):
     raws=[]; errors=[]; schema=ModelPayload.model_json_schema()
     for _ in range(2):
         raw=await agent.run(prompt+('\nИсправь предыдущую ошибку формата: '+errors[-1] if errors else ''),schema); raws.append(raw)
         try:
             obj=ModelPayload.model_validate_json(payload(raw))
+            if expect_checks and not obj.checks: raise ValueError('checks пуст; верни конкретные проверяемые сценарии с заполненными обязательными полями')
             return GenerationResult(dataset_id=dataset_id,method=method,**obj.model_dump()),raw
         except (ValueError,json.JSONDecodeError,ValidationError,TypeError) as exc: errors.append(str(exc))
     raise StructuredOutputError('Структурированный ответ не прошёл проверку после одной повторной попытки: '+'; '.join(errors),raws,agent.usage)

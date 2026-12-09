@@ -5,6 +5,6 @@ async def run(c,r,no_review=False):
  if not no_review: stages.append(('Рецензирование','Убери дубликаты и неподтверждённые проверки.'))
  prior=[]; rawmap={}; latest=None
  for name,task in stages:
-  latest,raw=await invoke(a,f'Требования: {r}\nНакопленные результаты: {prior}\nЭтап {name}: {task}\nВерни полный актуальный JSON.',r['dataset_id'],'sequential-prompt')
+  latest,raw=await invoke(a,f'Требования: {r}\nНакопленные результаты: {prior}\nЭтап {name}: {task}\nНа этапах генерации сформируй конкретные проверки (не менее 5), сохраняя все ранее созданные проверки. Анализ требований может вернуть пустой checks. Верни полный актуальный JSON.',r['dataset_id'],'sequential-prompt',name!='Анализ')
   rawmap[name]=raw; prior.append(latest.model_dump())
  return latest,rawmap,{'sequential_prompt':a.usage}

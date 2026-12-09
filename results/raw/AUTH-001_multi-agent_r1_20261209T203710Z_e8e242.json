@@ -1,0 +1,97 @@
+{
+  "run_id": "AUTH-001_multi-agent_r1_20261209T203710Z_e8e242",
+  "status": "failed",
+  "dataset_id": "AUTH-001",
+  "method": "multi-agent",
+  "replicate": 1,
+  "result": {
+    "dataset_id": "AUTH-001",
+    "method": "multi-agent",
+    "checks": [],
+    "clarification_questions": [],
+    "hypotheses": [],
+    "uncovered_requirement_ids": [],
+    "errors": [
+      "Нет проверки на корректность электронной почты в R03"
+    ]
+  },
+  "raw_responses": {
+    "requirements_agent": "{\n  \"checks\": [],\n  \"uncovered_requirement_ids\": [],\n  \"errors\": [\n    \"Нет\"\n  ]\n}",
+    "functional_agent": "{\n  \"errors\": [\n    \"Нет\"\n  ]\n}",
+    "negative_agent": "{\n  \"errors\": [\n    \"Нет\"\n  ]\n}",
+    "coverage_agent": "{\n  \"errors\": [\n    \"Нет проверки на корректность электронной почты в R03: требование R03 говорит о выводе сообщения об ошибке при некорректном формате, но не уточняет, какие именно форматы считаются некорректными. Это может привести к неоднозначности в реализации.\"\n  ]\n}",
+    "pre_review": {
+      "dataset_id": "AUTH-001",
+      "method": "multi-agent",
+      "checks": [],
+      "clarification_questions": [],
+      "hypotheses": [],
+      "uncovered_requirement_ids": [],
+      "errors": []
+    },
+    "review_agent": "{\n  \"errors\": [\n    \"Нет проверки на корректность электронной почты в R03\"\n  ]\n}"
+  },
+  "usage": {
+    "calls": 5,
+    "input_tokens": null,
+    "output_tokens": null,
+    "generation_seconds": 8.36522941722069,
+    "per_agent": {
+      "requirements_agent": {
+        "calls": 1,
+        "input_tokens": null,
+        "output_tokens": null,
+        "generation_seconds": 1.5687028750544414
+      },
+      "functional_agent": {
+        "calls": 1,
+        "input_tokens": null,
+        "output_tokens": null,
+        "generation_seconds": 1.1772477920167148
+      },
+      "negative_agent": {
+        "calls": 1,
+        "input_tokens": null,
+        "output_tokens": null,
+        "generation_seconds": 1.1683106670388952
+      },
+      "coverage_agent": {
+        "calls": 1,
+        "input_tokens": null,
+        "output_tokens": null,
+        "generation_seconds": 2.891542375087738
+      },
+      "review_agent": {
+        "calls": 1,
+        "input_tokens": null,
+        "output_tokens": null,
+        "generation_seconds": 1.5594257080229
+      }
+    }
+  },
+  "timing": {
+    "generation_seconds": 8.36522941722069,
+    "human_active_seconds": null,
+    "waiting_seconds": null,
+    "review_seconds": null,
+    "correction_seconds": null,
+    "wall_seconds": 8.401951916050166
+  },
+  "metadata": {
+    "model": "qwen3:4b",
+    "host": "http://127.0.0.1:11434",
+    "temperature": 0.1,
+    "seed": 42,
+    "max_tokens": 1200,
+    "context_tokens": 4096,
+    "thinking": false,
+    "dataset_sha256": "a3ebf42400ea82d7678ddf6f4ff2354da8726bf43c7d3881b83ccb8880d7a2b2",
+    "config_sha256": "1de3ecb709b43770c1f20e5ab851150f02251de6bc20381ae10d54c0fb5df1bd",
+    "reference_version": "0.1-draft",
+    "git_commit": "f874768709b2e284bf0e966a51bcc4dc0d051144",
+    "started_at": "2026-12-09T20:37:10.701258+00:00",
+    "ended_at": "2026-12-09T20:37:19.103617+00:00"
+  },
+  "error_type": "EmptyChecklist",
+  "error": "Выход модели не содержал проверок; запуск сохранён как ошибка структурно завершённого, но непригодного результата."
+}

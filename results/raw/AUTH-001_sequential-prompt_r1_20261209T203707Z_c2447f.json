@@ -1,0 +1,64 @@
+{
+  "run_id": "AUTH-001_sequential-prompt_r1_20261209T203707Z_c2447f",
+  "status": "failed",
+  "dataset_id": "AUTH-001",
+  "method": "sequential-prompt",
+  "replicate": 1,
+  "result": {
+    "dataset_id": "AUTH-001",
+    "method": "sequential-prompt",
+    "checks": [],
+    "clarification_questions": [],
+    "hypotheses": [],
+    "uncovered_requirement_ids": [],
+    "errors": [
+      "Нет ошибок"
+    ]
+  },
+  "raw_responses": {
+    "Анализ": "{\n  \"errors\": [\n    \"Нет ошибок\"\n  ]\n}",
+    "Функциональные сценарии": "{\n  \"errors\": [\n    \"Нет ошибок\"\n  ]\n}",
+    "Негативные сценарии": "{\n  \"errors\": [\n    \"Нет ошибок\"\n  ]\n}",
+    "Покрытие": "{\n  \"errors\": [\n    \"Нет ошибок\"\n  ]\n}",
+    "Рецензирование": "{\n  \"errors\": [\n    \"Нет ошибок\"\n  ]\n}"
+  },
+  "usage": {
+    "calls": 5,
+    "input_tokens": null,
+    "output_tokens": null,
+    "generation_seconds": 3.545126709039323,
+    "per_agent": {
+      "sequential_prompt": {
+        "calls": 5,
+        "input_tokens": null,
+        "output_tokens": null,
+        "generation_seconds": 3.545126709039323
+      }
+    }
+  },
+  "timing": {
+    "generation_seconds": 3.545126709039323,
+    "human_active_seconds": null,
+    "waiting_seconds": null,
+    "review_seconds": null,
+    "correction_seconds": null,
+    "wall_seconds": 3.5821992499986663
+  },
+  "metadata": {
+    "model": "qwen3:4b",
+    "host": "http://127.0.0.1:11434",
+    "temperature": 0.1,
+    "seed": 42,
+    "max_tokens": 1200,
+    "context_tokens": 4096,
+    "thinking": false,
+    "dataset_sha256": "a3ebf42400ea82d7678ddf6f4ff2354da8726bf43c7d3881b83ccb8880d7a2b2",
+    "config_sha256": "1de3ecb709b43770c1f20e5ab851150f02251de6bc20381ae10d54c0fb5df1bd",
+    "reference_version": "0.1-draft",
+    "git_commit": "f874768709b2e284bf0e966a51bcc4dc0d051144",
+    "started_at": "2026-12-09T20:37:07.087993+00:00",
+    "ended_at": "2026-12-09T20:37:10.670748+00:00"
+  },
+  "error_type": "EmptyChecklist",
+  "error": "Выход модели не содержал проверок; запуск сохранён как ошибка структурно завершённого, но непригодного результата."
+}

@@ -1,0 +1,61 @@
+{
+  "run_id": "AUTH-001_single-prompt_r1_20261209T203701Z_64c6db",
+  "status": "failed",
+  "dataset_id": "AUTH-001",
+  "method": "single-prompt",
+  "replicate": 1,
+  "result": {
+    "dataset_id": "AUTH-001",
+    "method": "single-prompt",
+    "checks": [],
+    "clarification_questions": [],
+    "hypotheses": [],
+    "uncovered_requirement_ids": [],
+    "errors": [
+      "Не вижу R-ID в требованиях. Требования имеют id: R01, R02, ..., R10. В требованиях указано 'R-ID' (возможно, опечатка).",
+      "В бизнес-правилах указано 'При успешной авторизации создаётся пользовательская сессия. При неуспешной авторизации авторизованная сессия не создаётся.' — это соответствует R09, но в требованиях R09 описывает это как 'При успешной авторизации создаётся пользовательская сессия. При неуспешной авторизации авторизованная сессия не создаётся.' — возможно, это дублирование или ошибка в формате."
+    ]
+  },
+  "raw_responses": {
+    "single_prompt": "{\n  \"errors\": [\n    \"Не вижу R-ID в требованиях. Требования имеют id: R01, R02, ..., R10. В требованиях указано 'R-ID' (возможно, опечатка).\",\n    \"В бизнес-правилах указано 'При успешной авторизации создаётся пользовательская сессия. При неуспешной авторизации авторизованная сессия не создаётся.' — это соответствует R09, но в требованиях R09 описывает это как 'При успешной авторизации создаётся пользовательская сессия. При неуспешной авторизации авторизованная сессия не создаётся.' — возможно, это дублирование или ошибка в формате.\"\n  ]\n}"
+  },
+  "usage": {
+    "calls": 1,
+    "input_tokens": null,
+    "output_tokens": null,
+    "generation_seconds": 5.6812581670237705,
+    "per_agent": {
+      "single_prompt": {
+        "calls": 1,
+        "input_tokens": null,
+        "output_tokens": null,
+        "generation_seconds": 5.6812581670237705
+      }
+    }
+  },
+  "timing": {
+    "generation_seconds": 5.6812581670237705,
+    "human_active_seconds": null,
+    "waiting_seconds": null,
+    "review_seconds": null,
+    "correction_seconds": null,
+    "wall_seconds": 5.9423765409737825
+  },
+  "metadata": {
+    "model": "qwen3:4b",
+    "host": "http://127.0.0.1:11434",
+    "temperature": 0.1,
+    "seed": 42,
+    "max_tokens": 1200,
+    "context_tokens": 4096,
+    "thinking": false,
+    "dataset_sha256": "a3ebf42400ea82d7678ddf6f4ff2354da8726bf43c7d3881b83ccb8880d7a2b2",
+    "config_sha256": "1de3ecb709b43770c1f20e5ab851150f02251de6bc20381ae10d54c0fb5df1bd",
+    "reference_version": "0.1-draft",
+    "git_commit": "f874768709b2e284bf0e966a51bcc4dc0d051144",
+    "started_at": "2026-12-09T20:37:01.117526+00:00",
+    "ended_at": "2026-12-09T20:37:07.060135+00:00"
+  },
+  "error_type": "EmptyChecklist",
+  "error": "Выход модели не содержал проверок; запуск сохранён как ошибка структурно завершённого, но непригодного результата."
+}
