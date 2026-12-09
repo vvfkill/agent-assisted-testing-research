@@ -46,8 +46,35 @@ def exists(d,m,r):
   except Exception:continue
   if x.get('status')=='completed' and (x.get('dataset_id'),x.get('method'),x.get('replicate'))==(d,m,r):return True
  return False
+async def resume_pending_reviews():
+ from src.orchestration.workflow import apply_review
+ pending=[]
+ for path in (ROOT/'results/raw').glob('*.json'):
+  try:data=json.loads(path.read_text(encoding='utf-8'))
+  except Exception:continue
+  if data.get('status')=='failed' and data.get('method')=='multi-agent' and 'pre_review' in data.get('raw_responses',{}): pending.append((path,data))
+ for path,data in pending:
+  config=load_config();requirements=load_requirements(data['dataset_id']);draft=data['raw_responses']['pre_review'];started=time.monotonic()
+  try:
+   result,raw,usage=await apply_review(config,requirements,draft)
+   data['result']=result.model_dump();data['raw_responses']['review_agent']=raw;data['status']='completed';data.pop('error',None);data.pop('error_type',None)
+   old=data.get('usage',{});per=old.get('per_agent',{});per['review_agent']={'calls':usage.calls,'input_tokens':usage.input_tokens,'output_tokens':usage.output_tokens,'generation_seconds':usage.generation_seconds}
+   data['usage']['per_agent']=per;data['usage']['calls']=old.get('calls',0)+usage.calls
+   for token in ('input_tokens','output_tokens'):
+    val=usage.input_tokens if token=='input_tokens' else usage.output_tokens
+    if val is not None:data['usage'][token]=(old.get(token) or 0)+val
+   data['usage']['generation_seconds']=old.get('generation_seconds',0)+usage.generation_seconds
+   covered={rid for check in result.checks for rid in check.requirement_ids};known={x['id'] for x in requirements['requirements']};result.uncovered_requirement_ids=sorted(known-covered);data['result']=result.model_dump()
+   data['timing']['generation_seconds']=data['usage']['generation_seconds'];data['timing']['wall_seconds']=data['timing'].get('wall_seconds',0)+time.monotonic()-started
+   data['recovery']={'stage':'ReviewAgent','resumed_at':datetime.now(timezone.utc).isoformat(),'prior_failure_retained':True}
+  except Exception as exc:data['recovery']={'stage':'ReviewAgent','resumed_at':datetime.now(timezone.utc).isoformat(),'error':str(exc)}
+  path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+  print(f"Восстановление ReviewAgent: {data['status']} {data['run_id']}")
+ return len(pending)
+
 async def run_experiment(mode='pilot',dataset=None,method=None,resume=False):
  c=load_config()
+ if resume: await resume_pending_reviews()
  if dataset:ds=[dataset];ms=[method or 'multi-agent'];reps=1
  elif mode=='pilot':ds=c['experiment']['pilot_datasets'];ms=c['experiment']['pilot_methods'];reps=1
  else:ds=c['experiment']['full_datasets'];ms=c['experiment']['full_methods'];reps=c['experiment']['repeats']
