@@ -1,0 +1,60 @@
+{
+  "run_id": "AUTH-001_sequential-prompt_r1_20261210T081441Z_b7ec70",
+  "experiment_id": "pilot_v2",
+  "status": "failed",
+  "dataset_id": "AUTH-001",
+  "method": "sequential-prompt",
+  "replicate": 1,
+  "result": null,
+  "raw_responses": {},
+  "usage": {
+    "calls": 1,
+    "input_tokens": null,
+    "output_tokens": null,
+    "generation_seconds": 0.0010791250970214605,
+    "per_agent": {
+      "sequential_prompt": {
+        "calls": 1,
+        "input_tokens": null,
+        "output_tokens": null,
+        "generation_seconds": 0.0010791250970214605,
+        "calls_detail": [
+          {
+            "call_index": 1,
+            "started_at": "2026-12-10T08:14:41.998203+00:00",
+            "generation_seconds": 0.0010791250970214605,
+            "input_tokens": null,
+            "output_tokens": null,
+            "status": "failed"
+          }
+        ]
+      }
+    }
+  },
+  "timing": {
+    "generation_seconds": 0.0010791250970214605,
+    "human_active_seconds": null,
+    "waiting_seconds": null,
+    "review_seconds": null,
+    "correction_seconds": null,
+    "wall_seconds": 0.0043736250372603536
+  },
+  "metadata": {
+    "model": "qwen3:4b",
+    "host": "http://127.0.0.1:11434",
+    "temperature": 0.1,
+    "seed": 42,
+    "max_tokens": 1800,
+    "context_tokens": 4096,
+    "thinking": false,
+    "dataset_sha256": "a3ebf42400ea82d7678ddf6f4ff2354da8726bf43c7d3881b83ccb8880d7a2b2",
+    "config_sha256": "666c3089687b55be9debe21b6c877bb03002b013739a3470f023ec28ab82be90",
+    "reference_version": "0.1-draft",
+    "git_commit": "c4ab96738bf0c058f640c5df96a5a3ec93cbbbdb",
+    "started_at": "2026-12-10T08:14:41.994716+00:00",
+    "ended_at": "2026-12-10T08:14:41.999292+00:00"
+  },
+  "error_type": "ChatClientException",
+  "error": "('Ollama chat request failed : Failed to connect to Ollama. Please check that Ollama is downloaded, running and accessible. https://ollama.com/download', ConnectionError('Failed to connect to Ollama. Please check that Ollama is downloaded, running and accessible. https://ollama.com/download'))",
+  "invalid_response_attempts": 0
+}
