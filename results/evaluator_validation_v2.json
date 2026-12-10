@@ -1,0 +1,271 @@
+{
+  "validation_type": "SYNTHETIC_KNOWN_ANSWER_FIXTURES",
+  "validation_id": "v2",
+  "baseline_validation": "results/evaluator_validation_v1.json",
+  "model": "qwen3:4b",
+  "cases": {
+    "correctness": {
+      "valid": true,
+      "matches_expected": false,
+      "expected": "{'supported_check_ids': {'AUTH-CHECK-A', 'AUTH-CHECK-B'}, 'unsupported_check_ids': set()}",
+      "actual": "{'supported_check_ids': {'AUTH-CHECK-A'}, 'unsupported_check_ids': {'AUTH-CHECK-B'}}",
+      "response": {
+        "supported_check_ids": [
+          "AUTH-CHECK-A"
+        ],
+        "unsupported_check_ids": [
+          "AUTH-CHECK-B"
+        ]
+      },
+      "raw_responses": [
+        "{\n  \"supported_check_ids\": [\n    \"AUTH-CHECK-A\"\n  ],\n  \"unsupported_check_ids\": [\n    \"AUTH-CHECK-B\"\n  ]\n}"
+      ],
+      "raw": "{\n  \"supported_check_ids\": [\n    \"AUTH-CHECK-A\"\n  ],\n  \"unsupported_check_ids\": [\n    \"AUTH-CHECK-B\"\n  ]\n}",
+      "structural_errors": [],
+      "structural_retries": 0,
+      "usage": {
+        "calls": 1,
+        "input_tokens": 187,
+        "output_tokens": 35,
+        "generation_seconds": 2.577437833067961,
+        "call_records": [
+          {
+            "call_index": 1,
+            "started_at": "2026-12-10T18:42:16.591294+00:00",
+            "generation_seconds": 2.577437833067961,
+            "input_tokens": 187,
+            "output_tokens": 35,
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    "expected_results": {
+      "valid": true,
+      "matches_expected": true,
+      "expected": "{'aligned_check_ids': {'AUTH-CHECK-A'}, 'misaligned_check_ids': {'AUTH-CHECK-B'}}",
+      "actual": "{'aligned_check_ids': {'AUTH-CHECK-A'}, 'misaligned_check_ids': {'AUTH-CHECK-B'}}",
+      "response": {
+        "aligned_check_ids": [
+          "AUTH-CHECK-A"
+        ],
+        "misaligned_check_ids": [
+          "AUTH-CHECK-B"
+        ]
+      },
+      "raw_responses": [
+        "{\n  \"aligned_check_ids\": [\n    \"AUTH-CHECK-A\"\n  ],\n  \"misaligned_check_ids\": [\n    \"AUTH-CHECK-B\"\n  ]\n}"
+      ],
+      "raw": "{\n  \"aligned_check_ids\": [\n    \"AUTH-CHECK-A\"\n  ],\n  \"misaligned_check_ids\": [\n    \"AUTH-CHECK-B\"\n  ]\n}",
+      "structural_errors": [],
+      "structural_retries": 0,
+      "usage": {
+        "calls": 1,
+        "input_tokens": 163,
+        "output_tokens": 36,
+        "generation_seconds": 1.0107891669031233,
+        "call_records": [
+          {
+            "call_index": 1,
+            "started_at": "2026-12-10T18:42:19.178867+00:00",
+            "generation_seconds": 1.0107891669031233,
+            "input_tokens": 163,
+            "output_tokens": 36,
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    "reference_matching": {
+      "valid": true,
+      "matches_expected": true,
+      "expected": "{('AUTH-REF-9', 'AUTH-CHECK-A')}",
+      "actual": "{('AUTH-REF-9', 'AUTH-CHECK-A')}",
+      "response": {
+        "matches": [
+          {
+            "reference_id": "AUTH-REF-9",
+            "candidate_check_id": "AUTH-CHECK-A"
+          }
+        ]
+      },
+      "raw_responses": [
+        "{\n  \"matches\": [\n    {\n      \"reference_id\": \"AUTH-REF-9\",\n      \"candidate_check_id\": \"AUTH-CHECK-A\"\n    }\n  ]\n}"
+      ],
+      "raw": "{\n  \"matches\": [\n    {\n      \"reference_id\": \"AUTH-REF-9\",\n      \"candidate_check_id\": \"AUTH-CHECK-A\"\n    }\n  ]\n}",
+      "structural_errors": [],
+      "structural_retries": 0,
+      "usage": {
+        "calls": 1,
+        "input_tokens": 149,
+        "output_tokens": 38,
+        "generation_seconds": 1.0398497079731897,
+        "call_records": [
+          {
+            "call_index": 1,
+            "started_at": "2026-12-10T18:42:20.197919+00:00",
+            "generation_seconds": 1.0398497079731897,
+            "input_tokens": 149,
+            "output_tokens": 38,
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    "semantic_duplicates": {
+      "valid": true,
+      "matches_expected": true,
+      "expected": "set()",
+      "actual": "set()",
+      "response": {
+        "duplicate_pairs": []
+      },
+      "raw_responses": [
+        "{\n  \"duplicate_pairs\": []\n  }"
+      ],
+      "raw": "{\n  \"duplicate_pairs\": []\n  }",
+      "structural_errors": [],
+      "structural_retries": 0,
+      "usage": {
+        "calls": 1,
+        "input_tokens": 196,
+        "output_tokens": 10,
+        "generation_seconds": 0.4580753749469295,
+        "call_records": [
+          {
+            "call_index": 1,
+            "started_at": "2026-12-10T18:42:21.247446+00:00",
+            "generation_seconds": 0.4580753749469295,
+            "input_tokens": 196,
+            "output_tokens": 10,
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    "question_matching": {
+      "valid": true,
+      "matches_expected": true,
+      "expected": "{('QUESTION-REF-3', 'QUESTION-CANDIDATE-6')}",
+      "actual": "{('QUESTION-REF-3', 'QUESTION-CANDIDATE-6')}",
+      "response": {
+        "matches": [
+          {
+            "reference_question_id": "QUESTION-REF-3",
+            "candidate_question_id": "QUESTION-CANDIDATE-6"
+          }
+        ]
+      },
+      "raw_responses": [
+        "{\n  \"matches\": [\n    {\n      \"reference_question_id\": \"QUESTION-REF-3\",\n      \"candidate_question_id\": \"QUESTION-CANDIDATE-6\"\n    }\n  ]\n}"
+      ],
+      "raw": "{\n  \"matches\": [\n    {\n      \"reference_question_id\": \"QUESTION-REF-3\",\n      \"candidate_question_id\": \"QUESTION-CANDIDATE-6\"\n    }\n  ]\n}",
+      "structural_errors": [],
+      "structural_retries": 0,
+      "usage": {
+        "calls": 1,
+        "input_tokens": 112,
+        "output_tokens": 42,
+        "generation_seconds": 1.0319393750978634,
+        "call_records": [
+          {
+            "call_index": 1,
+            "started_at": "2026-12-10T18:42:21.716616+00:00",
+            "generation_seconds": 1.0319393750978634,
+            "input_tokens": 112,
+            "output_tokens": 42,
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    "correctness_control": {
+      "valid": true,
+      "matches_expected": true,
+      "expected": "{'supported_check_ids': {'ORDER-CASE-17', 'ORDER-CASE-83'}, 'unsupported_check_ids': {'ORDER-CASE-42'}}",
+      "actual": "{'supported_check_ids': {'ORDER-CASE-17', 'ORDER-CASE-83'}, 'unsupported_check_ids': {'ORDER-CASE-42'}}",
+      "response": {
+        "supported_check_ids": [
+          "ORDER-CASE-17",
+          "ORDER-CASE-83"
+        ],
+        "unsupported_check_ids": [
+          "ORDER-CASE-42"
+        ]
+      },
+      "raw_responses": [
+        "{\n  \"supported_check_ids\": [\n    \"ORDER-CASE-17\",\n    \"ORDER-CASE-83\"\n  ],\n  \"unsupported_check_ids\": [\n    \"ORDER-CASE-42\"\n  ]\n}"
+      ],
+      "raw": "{\n  \"supported_check_ids\": [\n    \"ORDER-CASE-17\",\n    \"ORDER-CASE-83\"\n  ],\n  \"unsupported_check_ids\": [\n    \"ORDER-CASE-42\"\n  ]\n}",
+      "structural_errors": [],
+      "structural_retries": 0,
+      "usage": {
+        "calls": 1,
+        "input_tokens": 208,
+        "output_tokens": 48,
+        "generation_seconds": 1.154517958057113,
+        "call_records": [
+          {
+            "call_index": 1,
+            "started_at": "2026-12-10T18:42:22.756664+00:00",
+            "generation_seconds": 1.154517958057113,
+            "input_tokens": 208,
+            "output_tokens": 48,
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    "semantic_duplicates_control": {
+      "valid": true,
+      "matches_expected": false,
+      "expected": "{('CHECK-14', 'CHECK-21')}",
+      "actual": "set()",
+      "response": {
+        "duplicate_pairs": []
+      },
+      "raw_responses": [
+        "{\n  \"duplicate_pairs\": []\n  }"
+      ],
+      "raw": "{\n  \"duplicate_pairs\": []\n  }",
+      "structural_errors": [],
+      "structural_retries": 0,
+      "usage": {
+        "calls": 1,
+        "input_tokens": 261,
+        "output_tokens": 10,
+        "generation_seconds": 0.45783341699279845,
+        "call_records": [
+          {
+            "call_index": 1,
+            "started_at": "2026-12-10T18:42:23.919822+00:00",
+            "generation_seconds": 0.45783341699279845,
+            "input_tokens": 261,
+            "output_tokens": 10,
+            "status": "completed"
+          }
+        ]
+      }
+    }
+  },
+  "summary": {
+    "cases_total": 7,
+    "structurally_valid_total": 7,
+    "substantively_correct_total": 5,
+    "primary_cases": 5,
+    "primary_structurally_valid": 5,
+    "primary_substantively_correct": 4,
+    "primary_structural_rate": 1.0,
+    "primary_content_accuracy": 0.8,
+    "independent_controls": 2,
+    "control_structurally_valid": 2,
+    "control_substantively_correct": 1
+  },
+  "all_valid_and_correct": false,
+  "limitations": [
+    "correctness",
+    "semantic_duplicates_control"
+  ],
+  "expert_review_required": true,
+  "interpretation": "LLM assessment is preliminary; expert assessment remains the primary measure of test-case quality."
+}
