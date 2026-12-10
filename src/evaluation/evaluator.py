@@ -2,9 +2,9 @@ import json
 from pathlib import Path
 from src.evaluation.metrics import structural
 ROOT=Path(__file__).resolve().parents[2]
-def evaluate_all():
- out=ROOT/'results/evaluated';out.mkdir(parents=True,exist_ok=True);n=0
- for p in (ROOT/'results/raw').glob('*.json'):
+def evaluate_all(experiment_id='pilot_v2'):
+ out=ROOT/'results/evaluated'/experiment_id;out.mkdir(parents=True,exist_ok=True);n=0
+ for p in (ROOT/'results/raw'/experiment_id).glob('*.json'):
   try:d=json.loads(p.read_text(encoding='utf-8'))
   except Exception:continue
   if d.get('status')!='completed':continue
@@ -23,6 +23,6 @@ def evaluate_all():
     m['unsupported_checks_pct']=100*len(set(a['unsupported_candidate_check_ids']))/len(d['result'].get('checks',[])) if d['result'].get('checks') else None
     m['clarification_recall_pct']=100*len(set(a['matched_reference_question_ids']))/len(ref['clarification_questions']) if ref['clarification_questions'] else None
     m['llm_assessment_type']='Предварительная LLM-оценка, не экспертная'
-  outd={'run_id':d['run_id'],'dataset_id':d['dataset_id'],'method':d['method'],'replicate':d['replicate'],'metrics':m,'expert_assessment':None,'llm_assessment':None}
+  outd={'run_id':d['run_id'],'experiment_id':experiment_id,'dataset_id':d['dataset_id'],'method':d['method'],'replicate':d['replicate'],'metrics':m,'expert_assessment':None,'llm_assessment':None}
   (out/f"{d['run_id']}.json").write_text(json.dumps(outd,ensure_ascii=False,indent=2)+'\n',encoding='utf-8');n+=1
  return n

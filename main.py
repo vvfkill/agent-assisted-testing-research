@@ -20,13 +20,13 @@ def validate():
 def main():
  p=argparse.ArgumentParser(description='Поддержка ручного тестирования');sub=p.add_subparsers(dest='cmd',required=True)
  sub.add_parser('validate-datasets')
- r=sub.add_parser('run');r.add_argument('--mode',choices=['pilot','full'],default='pilot');r.add_argument('--dataset');r.add_argument('--method',choices=['single-prompt','sequential-prompt','multi-agent','multi-agent-no-review']);r.add_argument('--resume',action='store_true')
+ r=sub.add_parser('run');r.add_argument('--mode',choices=['pilot','full'],default='pilot');r.add_argument('--dataset');r.add_argument('--method',choices=['single-prompt','sequential-prompt','multi-agent','multi-agent-no-review']);r.add_argument('--resume',action='store_true');r.add_argument('--experiment-id',default=None)
  m=sub.add_parser('import-manual');m.add_argument('file')
  a=sub.add_parser('agents');a.add_argument('dataset');a.add_argument('--latest',action='store_true')
- ev=sub.add_parser('evaluate');ev.add_argument('--llm',action='store_true',help='Добавить предварительную LLM-оценку (не экспертную)');sub.add_parser('report');sub.add_parser('export-expert');args=p.parse_args()
+ ev=sub.add_parser('evaluate');ev.add_argument('--llm',action='store_true',help='Добавить предварительную LLM-оценку (не экспертную)');ev.add_argument('--experiment-id',default='pilot_v2');ve=sub.add_parser('validate-evaluator',help='Пять заранее определённых synthetic fixtures для раздельных задач оценщика');sub.add_parser('report');sub.add_parser('export-expert');args=p.parse_args()
  if args.cmd=='validate-datasets':return validate()
  if args.cmd=='run':
-  fails=asyncio.run(run_experiment(args.mode,args.dataset,args.method,args.resume));evaluate_all();report();export_expert();return int(fails>0)
+  fails=asyncio.run(run_experiment(args.mode,args.dataset,args.method,args.resume,args.experiment_id));evaluate_all(args.experiment_id);report(args.experiment_id);export_expert(args.experiment_id);return int(fails>0)
  if args.cmd=='import-manual':
   d=json.loads(Path(args.file).read_text(encoding='utf-8'));d['method']='manual';d.setdefault('status','completed');d.setdefault('replicate',1);d.setdefault('run_id',f"{d['dataset_id']}_manual_{d['replicate']}");d.setdefault('usage',{'calls':0,'input_tokens':None,'output_tokens':None});d.setdefault('timing',{});d.setdefault('metadata',{'source':'manual import'});d.setdefault('raw_responses',{})
   GenerationResult(dataset_id=d['dataset_id'],method='manual',checks=d.get('checks',[]),clarification_questions=d.get('clarification_questions',[]),hypotheses=d.get('hypotheses',[]),uncovered_requirement_ids=d.get('uncovered_requirement_ids',[]))
@@ -42,8 +42,11 @@ def main():
  if args.cmd=='evaluate':
   if args.llm:
    from src.evaluation.llm_evaluator import evaluate_with_llm
-   print('LLM-оценено:',asyncio.run(evaluate_with_llm()))
-  print('Обработано:',evaluate_all());return 0
+   print('LLM-оценено:',asyncio.run(evaluate_with_llm(args.experiment_id)))
+  print('Обработано:',evaluate_all(args.experiment_id));return 0
+ if args.cmd=='validate-evaluator':
+  from src.evaluation.llm_evaluator import validate_evaluator_with_llm
+  result=asyncio.run(validate_evaluator_with_llm());print(json.dumps(result,ensure_ascii=False,indent=2));return 0 if result['all_valid_and_correct'] else 1
  if args.cmd=='report':print('В отчёте:',report());return 0
  if args.cmd=='export-expert':print('Строк:',export_expert());return 0
  return 0

@@ -11,14 +11,14 @@ def revision():
  except Exception:return None
 def usage_total(usages):
  vals=list(usages.values());return {'calls':sum(v.calls for v in vals),'input_tokens':sum(v.input_tokens for v in vals if v.input_tokens is not None) if any(v.input_tokens is not None for v in vals) else None,'output_tokens':sum(v.output_tokens for v in vals if v.output_tokens is not None) if any(v.output_tokens is not None for v in vals) else None,'generation_seconds':sum(v.generation_seconds for v in vals)}
-async def execute(d,method,rep=1):
+async def execute(d,method,rep=1,experiment_id='pilot_v2'):
  from src.baselines.single_prompt import run as single
  from src.baselines.sequential_prompt import run as sequential
  from src.orchestration.workflow import run as multi
- c=load_config();r=load_requirements(d); dest=ROOT/'results/raw';dest.mkdir(parents=True,exist_ok=True)
+ c=load_config();r=load_requirements(d); dest=ROOT/'results/raw'/experiment_id;dest.mkdir(parents=True,exist_ok=True)
  runid=f'{d}_{method}_r{rep}_{datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")}_{uuid.uuid4().hex[:6]}';path=dest/f'{runid}.json'
  ref=json.loads((ROOT/'datasets/reference'/f'{d}.json').read_text(encoding='utf-8'))
- data={'run_id':runid,'status':'running','dataset_id':d,'method':method,'replicate':rep,'result':None,'raw_responses':{},'usage':{'calls':0,'input_tokens':None,'output_tokens':None},'timing':{'generation_seconds':0.0,'human_active_seconds':None,'waiting_seconds':None,'review_seconds':None,'correction_seconds':None},'metadata':{'model':c['ollama']['model'],'host':c['ollama']['host'],'temperature':c['ollama']['temperature'],'seed':c['ollama'].get('seed'),'max_tokens':c['ollama']['max_tokens'],'context_tokens':c['ollama']['context_tokens'],'thinking':c['ollama']['thinking'],'dataset_sha256':sha(ROOT/'datasets/requirements'/f'{d}.json'),'config_sha256':sha(ROOT/'config/experiment.yaml'),'reference_version':ref.get('reference_version'),'git_commit':revision(),'started_at':datetime.now(timezone.utc).isoformat()}}
+ data={'run_id':runid,'experiment_id':experiment_id,'status':'running','dataset_id':d,'method':method,'replicate':rep,'result':None,'raw_responses':{},'usage':{'calls':0,'input_tokens':None,'output_tokens':None},'timing':{'generation_seconds':0.0,'human_active_seconds':None,'waiting_seconds':None,'review_seconds':None,'correction_seconds':None},'metadata':{'model':c['ollama']['model'],'host':c['ollama']['host'],'temperature':c['ollama']['temperature'],'seed':c['ollama'].get('seed'),'max_tokens':c['ollama']['max_tokens'],'context_tokens':c['ollama']['context_tokens'],'thinking':c['ollama']['thinking'],'dataset_sha256':sha(ROOT/'datasets/requirements'/f'{d}.json'),'config_sha256':sha(ROOT/'config/experiment.yaml'),'reference_version':ref.get('reference_version'),'git_commit':revision(),'started_at':datetime.now(timezone.utc).isoformat()}}
  path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8'); started=time.monotonic()
  try:
   if method=='single-prompt': result,raw,usages=await single(c,r)
@@ -40,16 +40,16 @@ async def execute(d,method,rep=1):
  if data['status']=='failed':print('Ошибка: '+data.get('error',''))
  return data
 
-def exists(d,m,r):
- for p in (ROOT/'results/raw').glob('*.json'):
+def exists(d,m,r,experiment_id):
+ for p in (ROOT/'results/raw'/experiment_id).glob('*.json'):
   try:x=json.loads(p.read_text(encoding='utf-8'))
   except Exception:continue
   if x.get('status')=='completed' and (x.get('dataset_id'),x.get('method'),x.get('replicate'))==(d,m,r):return True
  return False
-async def resume_pending_reviews():
+async def resume_pending_reviews(experiment_id='pilot_v2'):
  from src.orchestration.workflow import apply_review
  pending=[]
- for path in (ROOT/'results/raw').glob('*.json'):
+ for path in (ROOT/'results/raw'/experiment_id).glob('*.json'):
   try:data=json.loads(path.read_text(encoding='utf-8'))
   except Exception:continue
   if data.get('status')=='failed' and data.get('method')=='multi-agent' and 'pre_review' in data.get('raw_responses',{}) and data['raw_responses']['pre_review'].get('checks') and all(k in data['raw_responses'] for k in ('requirements_agent','functional_agent','negative_agent','coverage_agent')): pending.append((path,data))
@@ -72,9 +72,11 @@ async def resume_pending_reviews():
   print(f"Восстановление ReviewAgent: {data['status']} {data['run_id']}")
  return len(pending)
 
-async def run_experiment(mode='pilot',dataset=None,method=None,resume=False):
+async def run_experiment(mode='pilot',dataset=None,method=None,resume=False,experiment_id=None):
  c=load_config()
- if resume: await resume_pending_reviews()
+ experiment_id=experiment_id or ('pilot_v2' if mode=='pilot' else 'full_v1')
+ if not experiment_id or '/' in experiment_id or experiment_id.startswith('.'):raise ValueError('Некорректный experiment-id')
+ if resume: await resume_pending_reviews(experiment_id)
  if dataset:ds=[dataset];ms=[method or 'multi-agent'];reps=1
  elif mode=='pilot':ds=c['experiment']['pilot_datasets'];ms=c['experiment']['pilot_methods'];reps=1
  else:ds=c['experiment']['full_datasets'];ms=c['experiment']['full_methods'];reps=c['experiment']['repeats']
@@ -82,6 +84,6 @@ async def run_experiment(mode='pilot',dataset=None,method=None,resume=False):
  for d in ds:
   for m in ms:
    for r in range(1,reps+1):
-    if resume and exists(d,m,r):print(f'Пропуск готового запуска: {d} / {m} / {r}');continue
-    fail+=int((await execute(d,m,r))['status']!='completed')
+    if resume and exists(d,m,r,experiment_id):print(f'Пропуск готового запуска: {d} / {m} / {r}');continue
+    fail+=int((await execute(d,m,r,experiment_id))['status']!='completed')
  print(f'Успешно: {total-fail}/{total}; ошибок: {fail}');return fail

@@ -18,10 +18,19 @@ async def review(c,r,checks):
     prompt=('Требования: '+str(brief(r))+'\nПроверки: '+json.dumps(checks.get('checks',[]),ensure_ascii=False)+'\nДля каждого ID реши: сохранить, удалить как дубль либо вынести из чек-листа как неподтверждённое. Все строки пиши кратко. ID: '+str(ids))
     raws=[];errors=[];decision=None
     for _ in range(2):
-        raw=await a.run(prompt+(' Исправь ошибку: '+errors[-1] if errors else ''),ReviewDecision.model_json_schema());raws.append(raw)
+        raw=await a.run(prompt+(' Исправь только структурную ошибку, используй каждый ID ровно один раз: '+errors[-1] if errors else ''),ReviewDecision.model_json_schema());raws.append(raw)
         try:
-            text=re.sub(r'^```(?:json)?\s*|\s*```$','',raw.strip(),flags=re.I);decision=ReviewDecision.model_validate_json(text[text.find('{'):text.rfind('}')+1]);break
+            text=re.sub(r'^```(?:json)?\s*|\s*```$','',raw.strip(),flags=re.I)
+            decision=ReviewDecision.model_validate_json(text[text.find('{'):text.rfind('}')+1])
+            kept=set(decision.kept_check_ids);duplicates=set(decision.duplicate_check_ids);unsupported=set(decision.unsupported_check_ids);known=set(ids)
+            if any(len(x)!=len(set(x)) for x in (decision.kept_check_ids,decision.duplicate_check_ids,decision.unsupported_check_ids)):
+                raise ValueError('ID в категории повторяются')
+            if kept|duplicates|unsupported!=known or kept&duplicates or kept&unsupported or duplicates&unsupported:
+                raise ValueError('категории должны непересекающе и полностью распределить исходные check IDs')
+            if set(decision.rationale)-known:
+                raise ValueError('rationale содержит неизвестные check IDs')
+            break
         except Exception as exc:errors.append(str(exc))
     if decision is None:
-        exc=ValueError('ReviewAgent вернул некорректный результат: '+'; '.join(errors));exc.raw_responses=raws;exc.usage=a.usage;raise exc
+        exc=ValueError('ReviewAgent вернул некорректный результат: '+'; '.join(errors));exc.raw_responses=raws;exc.partial_raw_responses={'review_agent_attempts':raws};exc.usage=a.usage;exc.partial_usages={'review_agent':a.usage};raise exc
     return decision,raws[-1],a.usage
