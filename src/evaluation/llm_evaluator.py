@@ -90,64 +90,154 @@ def validate_ids(result, candidates: set[str], field: str, refids: set[str] | No
         raise ValueError("; ".join(errors))
 
 
+class InvalidStructuredResponse(ValueError):
+    def __init__(self, message, raw):
+        super().__init__(message)
+        self.raw = raw
+
+
 async def _call(agent, schema, prompt, candidate_ids, field, refids=None):
     raw = await agent.run(prompt, schema.model_json_schema())
-    parsed = parse_response(raw, schema)
-    validate_ids(parsed, candidate_ids, field, refids)
-    return parsed.model_dump(), raw
+    try:
+        parsed = parse_response(raw, schema)
+        validate_ids(parsed, candidate_ids, field, refids)
+        return parsed.model_dump(), raw
+    except Exception as exc:
+        raise InvalidStructuredResponse(str(exc), raw) from exc
 
 
-async def validate_evaluator_with_llm():
-    """Five fixed fixtures: one independent call for each assessment task."""
-    c = load_config()
-    fixture = {
-        "requirements": [{"id": "R1", "text": "After three failed logins, lock the account."}],
-        "checks": [{"id": "C1", "action": "Submit an incorrect password three times", "expected_result": "Account is locked"},
-                   {"id": "C2", "action": "Submit an incorrect password once", "expected_result": "Account is deleted"}],
-        "reference_checks": [{"id": "REF1", "action": "Submit three incorrect passwords", "expected_result": "Account is locked"}],
-        "candidate_questions": [{"id": "CQ1", "text": "Can a locked account be recovered?"}],
-        "reference_questions": [{"id": "RQ1", "text": "Can a locked account be recovered?"}],
-    }
-    cases = [
-        ("correctness", Correctness, "supported_check_ids/unsupported_check_ids", "Classify every check by whether its action is supported by requirements. Output exactly the supplied check IDs, once each.", ["R1", "C1", "C2"]),
-        ("expected_results", ExpectedResults, "aligned_check_ids/misaligned_check_ids", "Classify every check by whether its expected_result follows from requirements. Output exactly supplied check IDs, once each.", ["R1", "C1", "C2"]),
-        ("reference_matching", ReferenceMatches, "matches", "Match only semantically equivalent test actions and outcomes. Use reference_id and candidate_check_id.", ["REF1", "C1", "C2"]),
-        ("semantic_duplicates", Duplicates, "duplicate_pairs", "Return pairs of candidate check IDs that test the same behavior and outcome. No other IDs.", ["C1", "C2"]),
-        ("question_matching", QuestionMatches, "matches", "Match equivalent clarification questions. Use reference_question_id and candidate_question_id.", ["RQ1", "CQ1"]),
-    ]
-    expected = {
-        "correctness": {"supported_check_ids": {"C1"}, "unsupported_check_ids": {"C2"}},
-        "expected_results": {"aligned_check_ids": {"C1"}, "misaligned_check_ids": {"C2"}},
-        "reference_matching": {("REF1", "C1")},
-        "semantic_duplicates": set(),
-        "question_matching": {("RQ1", "CQ1")},
-    }
-    outputs = {}
-    for name, schema, task, instruction, ids in cases:
-        agent = LocalAgent(c, "EvaluatorFixture", "Return only the requested compact JSON object.")
-        if name == "correctness": data = {"requirements": fixture["requirements"], "checks": fixture["checks"]}
-        elif name == "expected_results": data = {"requirements": fixture["requirements"], "checks": fixture["checks"]}
-        elif name == "reference_matching": data = {"references": fixture["reference_checks"], "candidates": fixture["checks"]}
-        elif name == "semantic_duplicates": data = {"candidates": fixture["checks"]}
-        else: data = {"reference_questions": fixture["reference_questions"], "candidate_questions": fixture["candidate_questions"]}
-        prompt = instruction + "\nData: " + json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-        field = "matches" if name in ("reference_matching", "question_matching") else "duplicate_pairs" if name == "semantic_duplicates" else "supported_check_ids" if name == "correctness" else "aligned_check_ids"
-        refids = {"REF1"} if name == "reference_matching" else {"RQ1"} if name == "question_matching" else None
-        candidate_ids = {"C1", "C2"} if name in ("correctness", "expected_results", "reference_matching", "semantic_duplicates") else {"CQ1"}
+async def _call_with_one_structural_retry(agent, schema, prompt, candidate_ids, field, refids=None):
+    """Retry once only when parsing, schema, or ID-domain validation fails."""
+    raw_responses, structural_errors = [], []
+    current_prompt = prompt
+    for attempt in range(2):
         try:
-            value, raw = await _call(agent, schema, prompt, candidate_ids, field, refids)
-            if name in ("correctness", "expected_results"):
-                actual = {k: set(value[k]) for k in expected[name]}
-            elif name == "reference_matching": actual = {(x["reference_id"], x["candidate_check_id"]) for x in value["matches"]}
-            elif name == "question_matching": actual = {(x["reference_question_id"], x["candidate_question_id"]) for x in value["matches"]}
-            else: actual = {tuple(sorted(x)) for x in value["duplicate_pairs"]}
-            ok = actual == expected[name]
-            outputs[name] = {"valid": True, "matches_expected": ok, "expected": repr(expected[name]), "actual": repr(actual), "response": value, "raw": raw}
+            value, raw = await _call(agent, schema, current_prompt, candidate_ids, field, refids)
+            raw_responses.append(raw)
+            return value, raw_responses, structural_errors
+        except InvalidStructuredResponse as exc:
+            raw_responses.append(exc.raw)
+            structural_errors.append(str(exc))
+            if attempt == 0:
+                current_prompt += ("\nThe previous JSON was structurally invalid: " + str(exc) +
+                                  ". Return a complete response. For classifications, partition all supplied candidate IDs exactly once into the two disjoint categories. Do not add, omit, or repeat IDs. Follow the same JSON schema.")
+            else:
+                exc.raw_responses = raw_responses
+                exc.structural_errors = structural_errors
+                raise
         except Exception as exc:
-            outputs[name] = {"valid": False, "matches_expected": False, "error": str(exc), "raw": getattr(agent, "last_raw", None)}
+            exc.raw_responses = raw_responses
+            exc.structural_errors = structural_errors
+            raise
+    raise AssertionError("bounded retry loop ended unexpectedly")
+
+
+CORRECTNESS_INSTRUCTIONS = (
+    "Classify each candidate check by requirement support. Supported means it tests behavior stated or necessarily implied by a "
+    "requirement, including a threshold, boundary, or stated prohibition; unsupported means its tested behavior is absent or unrelated. Return a complete, disjoint "
+    "partition: every supplied candidate check ID appears exactly once across supported_check_ids and unsupported_check_ids. "
+    "No unknown or repeated IDs; empty categories are allowed."
+)
+
+EXPECTED_RESULT_INSTRUCTIONS = (
+    "Classify each candidate check by whether its expected result follows from the supplied requirements for its stated action. "
+    "Return every supplied candidate check ID exactly once across aligned_check_ids and misaligned_check_ids; the categories "
+    "must be disjoint and complete. Do not add or repeat IDs."
+)
+
+REFERENCE_MATCH_INSTRUCTIONS = (
+    "Match only checks that test materially equivalent behavior and observable outcomes. Return a list of objects with "
+    "reference_id and candidate_check_id. Empty list is allowed. Use only supplied IDs."
+)
+
+DUPLICATE_INSTRUCTIONS = (
+    "A pair is a semantic duplicate only when both checks cover the same behavior under materially equivalent inputs and "
+    "state, and assert the same observable outcome. Sharing a requirement, feature, or broad intent is not sufficient. "
+    "Keep checks separate when input, state, boundary, role, action, or expected outcome changes the behavior being tested. "
+    "Return only duplicate pairs; an empty list is allowed. Each pair must contain two distinct supplied candidate check IDs."
+)
+
+QUESTION_MATCH_INSTRUCTIONS = (
+    "Match questions only when they ask for the same missing information and would resolve the same requirement ambiguity. "
+    "Return objects with reference_question_id and candidate_question_id. Empty list is allowed; use only supplied IDs."
+)
+
+
+def _fixture_prompt(instruction, data):
+    return instruction + "\nData: " + json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+
+
+def _fixture_actual(name, value):
+    if name.startswith("correctness"):
+        return {key: set(value[key]) for key in ("supported_check_ids", "unsupported_check_ids")}
+    if name.startswith("expected_results"):
+        return {key: set(value[key]) for key in ("aligned_check_ids", "misaligned_check_ids")}
+    if name.startswith("reference_matching"):
+        return {(x["reference_id"], x["candidate_check_id"]) for x in value["matches"]}
+    if name.startswith("question_matching"):
+        return {(x["reference_question_id"], x["candidate_question_id"]) for x in value["matches"]}
+    return {tuple(sorted(x)) for x in value["duplicate_pairs"]}
+
+
+async def validate_evaluator_with_llm(validation_id="v2"):
+    """Run task fixtures and independent controls, preserving all raw attempts."""
+    c = load_config()
+    login_req = [{"id": "AUTH-R", "text": "After three failed logins, lock the account."}]
+    login_checks = [
+        {"id": "AUTH-CHECK-A", "action": "Submit an incorrect password three times", "expected_result": "Account is locked", "requirement_ids": ["AUTH-R"]},
+        {"id": "AUTH-CHECK-B", "action": "Submit an incorrect password once", "expected_result": "Account is deleted", "requirement_ids": ["AUTH-R"]},
+    ]
+    order_req = [{"id": "ORDER-R", "text": "A buyer may cancel an order before shipment. A shipped order cannot be cancelled."}]
+    order_correctness_checks = [
+        {"id": "ORDER-CASE-17", "action": "As buyer, cancel before shipment", "expected_result": "Cancellation succeeds"},
+        {"id": "ORDER-CASE-42", "action": "As buyer, change address after processing", "expected_result": "Address is changed"},
+        {"id": "ORDER-CASE-83", "action": "As buyer, cancel after shipment", "expected_result": "Cancellation is rejected"},
+    ]
+    duplicate_controls = [
+        {"id": "CHECK-14", "requirement_ids": ["ORDER-RULE"], "preconditions": "Unpaid order, not yet shipped", "action": "Cancel the order", "expected_result": "Order is cancelled"},
+        {"id": "CHECK-21", "requirement_ids": ["ORDER-RULE"], "preconditions": "Unpaid order, not yet shipped", "action": "Request cancellation of the order", "expected_result": "Order is cancelled"},
+        {"id": "CHECK-37", "requirement_ids": ["ORDER-RULE"], "preconditions": "Order already shipped", "action": "Cancel the order", "expected_result": "Cancellation is rejected and order remains shipped"},
+    ]
+    fixtures = [
+        {"name": "correctness", "schema": Correctness, "field": "supported_check_ids", "candidate_ids": {x["id"] for x in login_checks}, "prompt": _fixture_prompt(CORRECTNESS_INSTRUCTIONS, {"requirements": login_req, "checks": login_checks}), "expected": {"supported_check_ids": {"AUTH-CHECK-A", "AUTH-CHECK-B"}, "unsupported_check_ids": set()}},
+        {"name": "expected_results", "schema": ExpectedResults, "field": "aligned_check_ids", "candidate_ids": {x["id"] for x in login_checks}, "prompt": _fixture_prompt(EXPECTED_RESULT_INSTRUCTIONS, {"requirements": login_req, "checks": login_checks}), "expected": {"aligned_check_ids": {"AUTH-CHECK-A"}, "misaligned_check_ids": {"AUTH-CHECK-B"}}},
+        {"name": "reference_matching", "schema": ReferenceMatches, "field": "matches", "candidate_ids": {x["id"] for x in login_checks}, "refids": {"AUTH-REF-9"}, "prompt": _fixture_prompt(REFERENCE_MATCH_INSTRUCTIONS, {"references": [{"id": "AUTH-REF-9", "action": "Submit three incorrect passwords", "expected_result": "Account is locked"}], "candidates": login_checks}), "expected": {("AUTH-REF-9", "AUTH-CHECK-A")}},
+        {"name": "semantic_duplicates", "schema": Duplicates, "field": "duplicate_pairs", "candidate_ids": {x["id"] for x in login_checks}, "prompt": _fixture_prompt(DUPLICATE_INSTRUCTIONS, {"requirements": login_req, "checks": login_checks}), "expected": set()},
+        {"name": "question_matching", "schema": QuestionMatches, "field": "matches", "candidate_ids": {"QUESTION-CANDIDATE-6"}, "refids": {"QUESTION-REF-3"}, "prompt": _fixture_prompt(QUESTION_MATCH_INSTRUCTIONS, {"reference_questions": [{"id": "QUESTION-REF-3", "text": "Can a locked account be recovered?"}], "candidate_questions": [{"id": "QUESTION-CANDIDATE-6", "text": "Can a locked account be recovered?"}]}), "expected": {("QUESTION-REF-3", "QUESTION-CANDIDATE-6")}},
+        {"name": "correctness_control", "schema": Correctness, "field": "supported_check_ids", "candidate_ids": {x["id"] for x in order_correctness_checks}, "prompt": _fixture_prompt(CORRECTNESS_INSTRUCTIONS, {"requirements": order_req, "checks": order_correctness_checks}), "expected": {"supported_check_ids": {"ORDER-CASE-17", "ORDER-CASE-83"}, "unsupported_check_ids": {"ORDER-CASE-42"}}},
+        {"name": "semantic_duplicates_control", "schema": Duplicates, "field": "duplicate_pairs", "candidate_ids": {x["id"] for x in duplicate_controls}, "prompt": _fixture_prompt(DUPLICATE_INSTRUCTIONS, {"requirements": order_req, "checks": duplicate_controls}), "expected": {("CHECK-14", "CHECK-21")}},
+    ]
+    outputs = {}
+    for spec in fixtures:
+        name, agent = spec["name"], LocalAgent(c, "EvaluatorFixture", "Return only the requested compact JSON object.")
+        refids = spec.get("refids")
+        raw_responses, structural_errors = [], []
+        try:
+            value, raw_responses, structural_errors = await _call_with_one_structural_retry(agent, spec["schema"], spec["prompt"], spec["candidate_ids"], spec["field"], refids)
+            actual = _fixture_actual(name, value)
+            outputs[name] = {"valid": True, "matches_expected": actual == spec["expected"], "expected": repr(spec["expected"]), "actual": repr(actual), "response": value}
+        except Exception as exc:
+            raw_responses = getattr(exc, "raw_responses", raw_responses)
+            structural_errors = getattr(exc, "structural_errors", structural_errors)
+            outputs[name] = {"valid": False, "matches_expected": False, "error": str(exc)}
+        outputs[name]["raw_responses"] = raw_responses
+        outputs[name]["raw"] = raw_responses[-1] if raw_responses else None
+        outputs[name]["structural_errors"] = structural_errors
+        outputs[name]["structural_retries"] = max(0, agent.usage.calls - 1)
         outputs[name]["usage"] = {"calls": agent.usage.calls, "input_tokens": agent.usage.input_tokens, "output_tokens": agent.usage.output_tokens, "generation_seconds": agent.usage.generation_seconds, "call_records": agent.usage.call_records}
-    result = {"validation_type": "SYNTHETIC_KNOWN_ANSWER_FIXTURES", "model": c["ollama"]["model"], "cases": outputs, "all_valid_and_correct": all(x.get("valid") and x.get("matches_expected") for x in outputs.values())}
-    path = ROOT / "results" / "evaluator_validation.json"
+    structurally_valid = sum(x.get("valid", False) for x in outputs.values())
+    substantively_correct = sum(x.get("valid", False) and x.get("matches_expected", False) for x in outputs.values())
+    primary_names = {"correctness", "expected_results", "reference_matching", "semantic_duplicates", "question_matching"}
+    primary = [value for name, value in outputs.items() if name in primary_names]
+    controls = [value for name, value in outputs.items() if name not in primary_names]
+    primary_valid = sum(x.get("valid", False) for x in primary)
+    primary_correct = sum(x.get("valid", False) and x.get("matches_expected", False) for x in primary)
+    control_valid = sum(x.get("valid", False) for x in controls)
+    control_correct = sum(x.get("valid", False) and x.get("matches_expected", False) for x in controls)
+    result = {"validation_type": "SYNTHETIC_KNOWN_ANSWER_FIXTURES", "validation_id": validation_id, "baseline_validation": "results/evaluator_validation_v1.json", "model": c["ollama"]["model"], "cases": outputs, "summary": {"cases_total": len(outputs), "structurally_valid_total": structurally_valid, "substantively_correct_total": substantively_correct, "primary_cases": len(primary), "primary_structurally_valid": primary_valid, "primary_substantively_correct": primary_correct, "primary_structural_rate": primary_valid / len(primary), "primary_content_accuracy": primary_correct / len(primary), "independent_controls": len(controls), "control_structurally_valid": control_valid, "control_substantively_correct": control_correct}, "all_valid_and_correct": structurally_valid == len(outputs) and substantively_correct == len(outputs), "limitations": [name for name, value in outputs.items() if not value.get("matches_expected", False)], "expert_review_required": True, "interpretation": "LLM assessment is preliminary; expert assessment remains the primary measure of test-case quality."}
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", validation_id):
+        raise ValueError("validation-id допускает только буквы, цифры, дефис и подчёркивание")
+    path = ROOT / "results" / f"evaluator_validation_{validation_id}.json"
     path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return result
 
@@ -178,31 +268,36 @@ async def evaluate_with_llm(experiment_id="pilot_v2"):
         candidate_questions = [{"id": f"CQ{i:03d}", "text": q} for i, q in enumerate(d["result"].get("clarification_questions", []), 1)]
         ref_questions = [{"id": x["id"], "text": x["question"]} for x in ref["clarification_questions"]]
         tasks = [
-            ("content_correctness", Correctness, "supported_check_ids", "unsupported_check_ids", f"На основании требований оцени только обоснованность действий проверок. Каждую проверку отнеси ровно к одной категории. Требования: {requirements}; проверки: {check_rows}"),
-            ("expected_result_alignment", ExpectedResults, "aligned_check_ids", "misaligned_check_ids", f"На основании требований оцени только ожидаемый результат каждой проверки; учитывай заданное действие. Каждую проверку отнеси ровно к одной категории. Требования: {requirements}; проверки: {check_rows}"),
-            ("reference_matching", ReferenceMatches, "matches", None, f"Сопоставь проверки только по действию и ожидаемому результату. Пустой список допустим. Поля каждой строки: reference_id, candidate_check_id. Эталон: {ref_checks}; кандидат: {check_rows}"),
-            ("semantic_duplicates", Duplicates, "duplicate_pairs", None, f"Найди семантические дубликаты с одинаковым проверяемым поведением и исходом. Пустой список допустим. Проверки: {check_rows}"),
-            ("clarification_matching", QuestionMatches, "matches", None, f"Сопоставь вопросы по смыслу. Пустой список допустим. Поля: reference_question_id, candidate_question_id. Эталон: {ref_questions}; кандидат: {candidate_questions}"),
+            ("content_correctness", Correctness, "supported_check_ids", _fixture_prompt(CORRECTNESS_INSTRUCTIONS, {"requirements": requirements, "checks": check_rows})),
+            ("expected_result_alignment", ExpectedResults, "aligned_check_ids", _fixture_prompt(EXPECTED_RESULT_INSTRUCTIONS, {"requirements": requirements, "checks": check_rows})),
+            ("reference_matching", ReferenceMatches, "matches", _fixture_prompt(REFERENCE_MATCH_INSTRUCTIONS, {"references": ref_checks, "candidates": check_rows})),
+            ("semantic_duplicates", Duplicates, "duplicate_pairs", _fixture_prompt(DUPLICATE_INSTRUCTIONS, {"checks": check_rows})),
+            ("clarification_matching", QuestionMatches, "matches", _fixture_prompt(QUESTION_MATCH_INSTRUCTIONS, {"reference_questions": ref_questions, "candidate_questions": candidate_questions})),
         ]
-        assessments, errors, calls = {}, [], []
-        for name, schema, field, secondary, prompt in tasks:
+        assessments, errors, calls, raw_responses = {}, [], [], {}
+        invalid_structured_attempts = 0
+        for name, schema, field, prompt in tasks:
             agent = LocalAgent(c, "LLMPreliminaryEvaluator", "Верни только компактный JSON по заданной схеме. Не объясняй ответ.")
             try:
-                raw = await agent.run(prompt, schema.model_json_schema())
-                parsed = parse_response(raw, schema)
+                value, attempts, structural_errors = await _call_with_one_structural_retry(agent, schema, prompt, check_ids if name != "clarification_matching" else {x["id"] for x in candidate_questions}, field, {x["id"] for x in ref_checks} if name == "reference_matching" else {x["id"] for x in ref_questions} if name == "clarification_matching" else None)
+                parsed = schema.model_validate(value)
+                raw_responses[name] = attempts
+                invalid_structured_attempts += len(structural_errors)
                 if field in ("supported_check_ids", "aligned_check_ids"):
                     validate_ids(parsed, check_ids, field)
                 elif field == "matches":
-                    ids = {x["id"] for x in ref_checks} if name == "reference_matching" else {x["id"] for x in ref_questions}
                     candidates = check_ids if name == "reference_matching" else {x["id"] for x in candidate_questions}
-                    validate_ids(parsed, candidates, field, ids)
+                    refs = {x["id"] for x in ref_checks} if name == "reference_matching" else {x["id"] for x in ref_questions}
+                    validate_ids(parsed, candidates, field, refs)
                 elif field == "duplicate_pairs": validate_ids(parsed, check_ids, field)
                 assessments[name] = parsed.model_dump()
                 calls.extend(agent.usage.call_records)
             except Exception as exc:
                 errors.append({"task": name, "error": str(exc)})
+                raw_responses[name] = getattr(exc, "raw_responses", [])
+                invalid_structured_attempts += len(getattr(exc, "raw_responses", []))
                 calls.extend(agent.usage.call_records)
-        result = {"run_id": d["run_id"], "assessment_type": "LLM_PRELIMINARY", "independent_expert": False, "reference_approval_status": ref["approval_status"], "model": c["ollama"]["model"], "assessments": assessments, "errors": errors, "usage": {"calls": len(calls), "input_tokens": sum(x["input_tokens"] or 0 for x in calls) if any(x["input_tokens"] is not None for x in calls) else None, "output_tokens": sum(x["output_tokens"] or 0 for x in calls) if any(x["output_tokens"] is not None for x in calls) else None, "generation_seconds": sum(x["generation_seconds"] or 0 for x in calls), "calls_detail": calls}}
+        result = {"run_id": d["run_id"], "assessment_type": "LLM_PRELIMINARY", "independent_expert": False, "reference_approval_status": ref["approval_status"], "model": c["ollama"]["model"], "assessments": assessments, "errors": errors, "raw_responses": raw_responses, "invalid_structured_attempts": invalid_structured_attempts, "expert_review_required": True, "usage": {"calls": len(calls), "input_tokens": sum(x["input_tokens"] or 0 for x in calls) if any(x["input_tokens"] is not None for x in calls) else None, "output_tokens": sum(x["output_tokens"] or 0 for x in calls) if any(x["output_tokens"] is not None for x in calls) else None, "generation_seconds": sum(x["generation_seconds"] or 0 for x in calls), "calls_detail": calls}}
         outpath.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         count += 1
     return count

@@ -20,7 +20,7 @@ pip install -e '.[ollama]'
 
 ```bash
 python main.py validate-datasets
-python main.py validate-evaluator
+python main.py validate-evaluator --validation-id v2
 python main.py run --mode pilot --experiment-id pilot_v2
 python main.py run --mode pilot --experiment-id pilot_v2 --resume
 python main.py run --mode full --experiment-id full_v1
@@ -46,7 +46,7 @@ Pilot: один прогон каждого генеративного мето�
 
 Pilot v1 сохранён в `results/raw/pilot_v1`, `results/evaluated/pilot_v1` и `results/experiments/pilot_v1`. Новые версии используют отдельные каталоги по `experiment-id`; результаты и отчёты не смешиваются. Full рассчитан на 90 запусков (10 наборов × 3 метода × 3 повтора), поддерживает `--resume` и ограничивает число попыток одной комбинации значением `max_attempts_per_case` (2 по умолчанию).
 
-`results/reference_review.csv` содержит требования, черновые эталонные проверки и вопросы по всем наборам. Заполните экспертные поля вручную; генераторы не изменяют и не утверждают эталоны. LLM-оценщик до ручного статуса `APPROVED` откажется оценивать реальные результаты. `python main.py validate-evaluator` проверяет пять коротких синтетических примеров на `qwen3:4b` и сохраняет токены, длительность и валидность в `results/evaluator_validation.json`.
+`results/reference_review.csv` содержит требования, черновые эталонные проверки и вопросы по всем наборам. Заполните экспертные поля вручную; генераторы не изменяют и не утверждают эталоны. LLM-оценщик до ручного статуса `APPROVED` откажется оценивать реальные результаты. `python main.py validate-evaluator --validation-id v2` запускает пять задач и два дополнительных контрольных примера на `qwen3:4b`; исходный отчёт `results/evaluator_validation_v1.json` сохраняется для сравнения. В отчёт входят сырые ответы каждой попытки, структурные ошибки, токены и время. При структурно неверном ответе выполняется не более одной повторной попытки. Содержательная ошибка не вызывает автоматического повтора и должна оцениваться экспертом.
 
 Для ручной слепой проверки Pilot v1 используйте `results/experiments/pilot_v1/pilot_blinded_expert_sample.csv`. Выборка содержит до трёх проверок на метод; поле метода и ключ соответствия хранятся отдельно. Новый запуск сохраняет аналогичную форму в каталоге эксперимента. Чёрно-белые графики, CSV-таблицы и Markdown-отчёт пишутся в `results/experiments/<experiment-id>`.
 
