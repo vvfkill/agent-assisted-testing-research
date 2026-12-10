@@ -1,0 +1,153 @@
+{
+  "validation_type": "SYNTHETIC_KNOWN_ANSWER_FIXTURES",
+  "model": "qwen3:4b",
+  "cases": {
+    "correctness": {
+      "valid": false,
+      "matches_expected": false,
+      "error": "решение должно однозначно классифицировать все candidate check IDs",
+      "raw": null,
+      "usage": {
+        "calls": 1,
+        "input_tokens": 114,
+        "output_tokens": 40,
+        "generation_seconds": 2.6185816670767963,
+        "call_records": [
+          {
+            "call_index": 1,
+            "started_at": "2026-12-10T18:05:26.857465+00:00",
+            "generation_seconds": 2.6185816670767963,
+            "input_tokens": 114,
+            "output_tokens": 40,
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    "expected_results": {
+      "valid": true,
+      "matches_expected": true,
+      "expected": "{'aligned_check_ids': {'C1'}, 'misaligned_check_ids': {'C2'}}",
+      "actual": "{'aligned_check_ids': {'C1'}, 'misaligned_check_ids': {'C2'}}",
+      "response": {
+        "aligned_check_ids": [
+          "C1"
+        ],
+        "misaligned_check_ids": [
+          "C2"
+        ]
+      },
+      "raw": "{\n  \"aligned_check_ids\": [\n    \"C1\"\n  ],\n  \"misaligned_check_ids\": [\n    \"C2\"\n  ]\n}",
+      "usage": {
+        "calls": 1,
+        "input_tokens": 113,
+        "output_tokens": 35,
+        "generation_seconds": 0.9489131669979542,
+        "call_records": [
+          {
+            "call_index": 1,
+            "started_at": "2026-12-10T18:05:29.485307+00:00",
+            "generation_seconds": 0.9489131669979542,
+            "input_tokens": 113,
+            "output_tokens": 35,
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    "reference_matching": {
+      "valid": true,
+      "matches_expected": true,
+      "expected": "{('REF1', 'C1')}",
+      "actual": "{('REF1', 'C1')}",
+      "response": {
+        "matches": [
+          {
+            "reference_id": "REF1",
+            "candidate_check_id": "C1"
+          }
+        ]
+      },
+      "raw": "{\n  \"matches\": [\n    {\n      \"reference_id\": \"REF1\",\n      \"candidate_check_id\": \"C1\"\n    }\n  ]\n}",
+      "usage": {
+        "calls": 1,
+        "input_tokens": 110,
+        "output_tokens": 33,
+        "generation_seconds": 0.8322010830743238,
+        "call_records": [
+          {
+            "call_index": 1,
+            "started_at": "2026-12-10T18:05:30.442419+00:00",
+            "generation_seconds": 0.8322010830743238,
+            "input_tokens": 110,
+            "output_tokens": 33,
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    "semantic_duplicates": {
+      "valid": true,
+      "matches_expected": false,
+      "expected": "set()",
+      "actual": "{('C1', 'C2')}",
+      "response": {
+        "duplicate_pairs": [
+          [
+            "C1",
+            "C2"
+          ]
+        ]
+      },
+      "raw": "{\n  \"duplicate_pairs\": [\n    [\n      \"C1\",\n      \"C2\"\n    ]\n  ]\n}",
+      "usage": {
+        "calls": 1,
+        "input_tokens": 88,
+        "output_tokens": 28,
+        "generation_seconds": 0.8017041250132024,
+        "call_records": [
+          {
+            "call_index": 1,
+            "started_at": "2026-12-10T18:05:31.283688+00:00",
+            "generation_seconds": 0.8017041250132024,
+            "input_tokens": 88,
+            "output_tokens": 28,
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    "question_matching": {
+      "valid": true,
+      "matches_expected": true,
+      "expected": "{('RQ1', 'CQ1')}",
+      "actual": "{('RQ1', 'CQ1')}",
+      "response": {
+        "matches": [
+          {
+            "reference_question_id": "RQ1",
+            "candidate_question_id": "CQ1"
+          }
+        ]
+      },
+      "raw": "{\n  \"matches\": [\n    {\n      \"reference_question_id\": \"RQ1\",\n      \"candidate_question_id\": \"CQ1\"\n    }\n  ]\n}",
+      "usage": {
+        "calls": 1,
+        "input_tokens": 80,
+        "output_tokens": 36,
+        "generation_seconds": 0.8787118749460205,
+        "call_records": [
+          {
+            "call_index": 1,
+            "started_at": "2026-12-10T18:05:32.093113+00:00",
+            "generation_seconds": 0.8787118749460205,
+            "input_tokens": 80,
+            "output_tokens": 36,
+            "status": "completed"
+          }
+        ]
+      }
+    }
+  },
+  "all_valid_and_correct": false
+}
