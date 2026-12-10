@@ -25,6 +25,7 @@ python main.py run --mode pilot --experiment-id pilot_v2
 python main.py run --mode pilot --experiment-id pilot_v2 --resume
 python main.py run --mode full --experiment-id full_v1
 python main.py run --mode full --experiment-id full_v1 --resume
+python main.py run --dataset AUTH-001 --method single-prompt --replicate 1 --experiment-id full_v1 --resume
 python main.py run --dataset AUTH-001 --method multi-agent
 python main.py agents AUTH-001 --latest
 python main.py import-manual path/to/manual.json

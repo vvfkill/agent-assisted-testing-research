@@ -75,18 +75,19 @@ async def resume_pending_reviews(experiment_id='pilot_v2'):
   print(f"Восстановление ReviewAgent: {data['status']} {data['run_id']}")
  return len(pending)
 
-async def run_experiment(mode='pilot',dataset=None,method=None,resume=False,experiment_id=None):
+async def run_experiment(mode='pilot',dataset=None,method=None,resume=False,experiment_id=None,replicate=None):
  c=load_config()
  experiment_id=experiment_id or ('pilot_v2' if mode=='pilot' else 'full_v1')
  if not experiment_id or '/' in experiment_id or experiment_id.startswith('.'):raise ValueError('Некорректный experiment-id')
  if resume: await resume_pending_reviews(experiment_id)
- if dataset:ds=[dataset];ms=[method or 'multi-agent'];reps=1
- elif mode=='pilot':ds=c['experiment']['pilot_datasets'];ms=c['experiment']['pilot_methods'];reps=1
- else:ds=c['experiment']['full_datasets'];ms=c['experiment']['full_methods'];reps=c['experiment']['repeats']
- total=len(ds)*len(ms)*reps;fail=0;print(f'Эксперимент {mode}: {total} запусков')
+ if dataset:ds=[dataset];ms=[method or 'multi-agent'];replicates=[replicate or 1]
+ elif mode=='pilot':ds=c['experiment']['pilot_datasets'];ms=c['experiment']['pilot_methods'];replicates=[1]
+ else:ds=c['experiment']['full_datasets'];ms=c['experiment']['full_methods'];replicates=list(range(1,c['experiment']['repeats']+1))
+ if replicate is not None and (not isinstance(replicate,int) or replicate<1 or replicate>c['experiment']['repeats']):raise ValueError(f'Некорректный replicate: {replicate}')
+ total=len(ds)*len(ms)*len(replicates);fail=0;print(f'Эксперимент {mode}: {total} запусков')
  for d in ds:
   for m in ms:
-   for r in range(1,reps+1):
+   for r in replicates:
     if resume and exists(d,m,r,experiment_id):print(f'Пропуск завершённого или исчерпавшего лимит запуска: {d} / {m} / {r}');continue
     fail+=int((await execute(d,m,r,experiment_id))['status']!='completed')
  print(f'Успешно: {total-fail}/{total}; ошибок: {fail}');return fail
