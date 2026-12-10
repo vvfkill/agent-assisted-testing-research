@@ -22,7 +22,15 @@ def payload(s):
 async def invoke(agent,prompt,dataset_id,method,expect_checks=True):
     raws=[]; errors=[]; schema=ModelPayload.model_json_schema()
     for _ in range(2):
-        raw=await agent.run(prompt+('\nИсправь предыдущую ошибку формата: '+errors[-1] if errors else ''),schema); raws.append(raw)
+        try:
+            raw=await agent.run(prompt+('\nИсправь предыдущую ошибку формата: '+errors[-1] if errors else ''),schema)
+            raws.append(raw)
+        except Exception as exc:
+            exc.raw_responses=raws
+            exc.usage=agent.usage
+            exc.partial_raw_responses={'agent_attempts':raws}
+            exc.partial_usages={'agent':agent.usage}
+            raise
         try:
             obj=ModelPayload.model_validate_json(payload(raw))
             if expect_checks and not obj.checks: raise ValueError('checks пуст; верни конкретные проверяемые сценарии с заполненными обязательными полями')

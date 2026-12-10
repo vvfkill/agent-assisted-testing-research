@@ -1,0 +1,41 @@
+{
+  "run_id": "AUTH-001_multi-agent_r1_20261210T075530Z_180b71",
+  "experiment_id": "pilot_v2",
+  "status": "failed",
+  "dataset_id": "AUTH-001",
+  "method": "multi-agent",
+  "replicate": 1,
+  "result": null,
+  "raw_responses": {},
+  "usage": {
+    "calls": 0,
+    "input_tokens": null,
+    "output_tokens": null
+  },
+  "timing": {
+    "generation_seconds": 0.0,
+    "human_active_seconds": null,
+    "waiting_seconds": null,
+    "review_seconds": null,
+    "correction_seconds": null,
+    "wall_seconds": 0.00407387490849942
+  },
+  "metadata": {
+    "model": "qwen3:4b",
+    "host": "http://127.0.0.1:11434",
+    "temperature": 0.1,
+    "seed": 42,
+    "max_tokens": 1800,
+    "context_tokens": 4096,
+    "thinking": false,
+    "dataset_sha256": "a3ebf42400ea82d7678ddf6f4ff2354da8726bf43c7d3881b83ccb8880d7a2b2",
+    "config_sha256": "666c3089687b55be9debe21b6c877bb03002b013739a3470f023ec28ab82be90",
+    "reference_version": "0.1-draft",
+    "git_commit": "f932833712404a9f6f445e204025524de60b481a",
+    "started_at": "2026-12-10T07:55:30.920084+00:00",
+    "ended_at": "2026-12-10T07:55:30.924337+00:00"
+  },
+  "error_type": "ChatClientException",
+  "error": "('Ollama chat request failed : Failed to connect to Ollama. Please check that Ollama is downloaded, running and accessible. https://ollama.com/download', ConnectionError('Failed to connect to Ollama. Please check that Ollama is downloaded, running and accessible. https://ollama.com/download'))",
+  "invalid_response_attempts": 0
+}

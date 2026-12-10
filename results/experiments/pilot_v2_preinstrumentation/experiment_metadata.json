@@ -1,0 +1,11 @@
+{
+  "experiment_id": "pilot_v2",
+  "successful_runs": 0,
+  "failed_runs": 3,
+  "llm_calls_all_attempts": 1,
+  "llm_failed_calls": 1,
+  "invalid_response_attempts": 0,
+  "llm_input_tokens_all_attempts": null,
+  "llm_output_tokens_all_attempts": null,
+  "generation_seconds_all_attempts": 0.0010412499541416764
+}

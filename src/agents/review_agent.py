@@ -19,7 +19,10 @@ async def review(c,r,checks):
     prompt=('Требования: '+json.dumps(brief(r),ensure_ascii=False,separators=(',',':'))+'\nПроверки: '+json.dumps(compact,ensure_ascii=False,separators=(',',':'))+'\nДля каждого ID реши: сохранить, удалить как дубль либо вынести из чек-листа как неподтверждённое. Все строки пиши кратко. ID: '+str(ids))
     raws=[];errors=[];decision=None
     for _ in range(2):
-        raw=await a.run(prompt+(' Исправь только структурную ошибку, используй каждый ID ровно один раз: '+errors[-1] if errors else ''),ReviewDecision.model_json_schema());raws.append(raw)
+        try:
+            raw=await a.run(prompt+(' Исправь только структурную ошибку, используй каждый ID ровно один раз: '+errors[-1] if errors else ''),ReviewDecision.model_json_schema());raws.append(raw)
+        except Exception as exc:
+            exc.raw_responses=raws;exc.usage=a.usage;exc.partial_raw_responses={'review_agent_attempts':raws};exc.partial_usages={'review_agent':a.usage};raise
         try:
             text=re.sub(r'^```(?:json)?\s*|\s*```$','',raw.strip(),flags=re.I)
             decision=ReviewDecision.model_validate_json(text[text.find('{'):text.rfind('}')+1])
