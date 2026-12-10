@@ -1,0 +1,27 @@
+{
+  "experiment_id": "pilot_v1_publication",
+  "source_experiment_id": "pilot_v1",
+  "model": "qwen3:4b",
+  "successful_runs": 3,
+  "failed_runs": 5,
+  "methods": [
+    "multi-agent",
+    "sequential-prompt",
+    "single-prompt"
+  ],
+  "run_ids": [
+    "AUTH-001_sequential-prompt_r1_20261209T204823Z_8c2d3d",
+    "AUTH-001_multi-agent_r1_20261209T205833Z_122cc9",
+    "AUTH-001_single-prompt_r1_20261209T204145Z_11377c"
+  ],
+  "tokens_available": 0,
+  "llm_calls_all_attempts": 28,
+  "llm_failed_calls": null,
+  "invalid_response_attempts": null,
+  "llm_input_tokens_all_attempts": null,
+  "llm_output_tokens_all_attempts": null,
+  "generation_seconds_all_attempts": null,
+  "reference_statuses": [
+    "DRAFT"
+  ]
+}

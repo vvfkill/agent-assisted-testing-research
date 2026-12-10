@@ -23,7 +23,7 @@ def main():
  r=sub.add_parser('run');r.add_argument('--mode',choices=['pilot','full'],default='pilot');r.add_argument('--dataset');r.add_argument('--method',choices=['single-prompt','sequential-prompt','multi-agent','multi-agent-no-review']);r.add_argument('--resume',action='store_true');r.add_argument('--experiment-id',default=None)
  m=sub.add_parser('import-manual');m.add_argument('file')
  a=sub.add_parser('agents');a.add_argument('dataset');a.add_argument('--latest',action='store_true')
- ev=sub.add_parser('evaluate');ev.add_argument('--llm',action='store_true',help='Добавить предварительную LLM-оценку (не экспертную)');ev.add_argument('--experiment-id',default='pilot_v2');ve=sub.add_parser('validate-evaluator',help='Пять заранее определённых synthetic fixtures для раздельных задач оценщика');rp=sub.add_parser('report');rp.add_argument('--experiment-id',default='pilot_v2');ex=sub.add_parser('export-expert');ex.add_argument('--experiment-id',default='pilot_v2');args=p.parse_args()
+ ev=sub.add_parser('evaluate');ev.add_argument('--llm',action='store_true',help='Добавить предварительную LLM-оценку (не экспертную)');ev.add_argument('--experiment-id',default='pilot_v2');ve=sub.add_parser('validate-evaluator',help='Пять заранее определённых synthetic fixtures для раздельных задач оценщика');rp=sub.add_parser('report');rp.add_argument('--experiment-id',default='pilot_v2');rp.add_argument('--source-experiment-id');ex=sub.add_parser('export-expert');ex.add_argument('--experiment-id',default='pilot_v2');args=p.parse_args()
  if args.cmd=='validate-datasets':return validate()
  if args.cmd=='run':
   experiment_id=args.experiment_id or ('pilot_v2' if args.mode=='pilot' else 'full_v1')
@@ -48,7 +48,7 @@ def main():
  if args.cmd=='validate-evaluator':
   from src.evaluation.llm_evaluator import validate_evaluator_with_llm
   result=asyncio.run(validate_evaluator_with_llm());print(json.dumps(result,ensure_ascii=False,indent=2));return 0 if result['all_valid_and_correct'] else 1
- if args.cmd=='report':print('В отчёте:',report(args.experiment_id));return 0
+ if args.cmd=='report':print('В отчёте:',report(args.experiment_id,args.source_experiment_id));return 0
  if args.cmd=='export-expert':print('Строк:',export_expert(args.experiment_id));return 0
  return 0
 if __name__=='__main__':raise SystemExit(main())

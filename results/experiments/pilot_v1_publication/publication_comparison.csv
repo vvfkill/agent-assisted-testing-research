@@ -1,0 +1,4 @@
+method,successful_runs,failed_attempts,checks_mean,structural_coverage_mean_pct,generation_seconds_mean,llm_calls_all_attempts,input_tokens_all_attempts,output_tokens_all_attempts,reference_status
+multi-agent,1,2,8.0,100.0,195.00452200206928,14,,,DRAFT
+sequential-prompt,1,1,9.0,100.0,262.35668212606106,10,,,DRAFT
+single-prompt,1,2,5.0,50.0,28.744714792002924,4,,,DRAFT

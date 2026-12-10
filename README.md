@@ -32,6 +32,7 @@ python main.py evaluate --experiment-id pilot_v2
 python main.py evaluate --llm --experiment-id pilot_v2  # только после утверждения эталонов
 python main.py export-expert --experiment-id pilot_v2
 python main.py report --experiment-id pilot_v2
+python main.py report --experiment-id pilot_v1_publication --source-experiment-id pilot_v1
 ```
 
 Pilot: один прогон каждого генеративного метода для AUTH-001. Full: 10 наборов, 3 повтора. Ошибки сохраняются как ошибки; `--resume` пропускает завершённые пары dataset/method/replicate. Вариант без ReviewAgent: `--method multi-agent-no-review`.
@@ -47,3 +48,5 @@ Pilot v1 сохранён в `results/raw/pilot_v1`, `results/evaluated/pilot_v1
 `results/reference_review.csv` содержит требования, черновые эталонные проверки и вопросы по всем наборам. Заполните экспертные поля вручную; генераторы не изменяют и не утверждают эталоны. LLM-оценщик до ручного статуса `APPROVED` откажется оценивать реальные результаты. `python main.py validate-evaluator` проверяет пять коротких синтетических примеров на `qwen3:4b` и сохраняет токены, длительность и валидность в `results/evaluator_validation.json`.
 
 Для ручной слепой проверки Pilot v1 используйте `results/experiments/pilot_v1/pilot_blinded_expert_sample.csv`. Выборка содержит до трёх проверок на метод; поле метода и ключ соответствия хранятся отдельно. Новый запуск сохраняет аналогичную форму в каталоге эксперимента. Чёрно-белые графики, CSV-таблицы и Markdown-отчёт пишутся в `results/experiments/<experiment-id>`.
+
+`pilot_v1_publication` — отдельный публикационный пакет, построенный из неизменённых Pilot v1 данных. `publication_comparison.csv` компактно сводит структурные метрики и все известные вызовы; графики показывают только метрики с фактическими значениями.
