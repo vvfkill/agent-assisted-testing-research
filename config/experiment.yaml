@@ -8,6 +8,7 @@ ollama:
   retries: 1
   context_tokens: 4096
   thinking: false
+  max_attempts_per_case: 2
 experiment:
   pilot_datasets: [AUTH-001]
   pilot_methods: [single-prompt, sequential-prompt, multi-agent]

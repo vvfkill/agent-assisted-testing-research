@@ -15,6 +15,8 @@ def merge(dataset_id,parts):
  for i,check in enumerate(checks,1): check.id=f'MA-{i:03d}'
  return GenerationResult(dataset_id=dataset_id,method='multi-agent',checks=checks,clarification_questions=list(dict.fromkeys(questions)),hypotheses=list(dict.fromkeys(hypotheses)),uncovered_requirement_ids=list(dict.fromkeys(uncovered)))
 async def apply_review(c,r,draft_data):
+ if not draft_data.get('checks'):
+  raise ValueError('ReviewAgent пропущен: входной чек-лист пуст после генерации; требуется исправлять источник пустого результата.')
  decision,raw,usage=await review(c,r,draft_data)
  draft=GenerationResult.model_validate(draft_data)
  keep=set(decision.kept_check_ids); remove=set(decision.duplicate_check_ids)|set(decision.unsupported_check_ids)

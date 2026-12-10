@@ -20,15 +20,18 @@ pip install -e '.[ollama]'
 
 ```bash
 python main.py validate-datasets
-python main.py run --mode pilot
-python main.py run --mode full --resume
+python main.py validate-evaluator
+python main.py run --mode pilot --experiment-id pilot_v2
+python main.py run --mode pilot --experiment-id pilot_v2 --resume
+python main.py run --mode full --experiment-id full_v1
+python main.py run --mode full --experiment-id full_v1 --resume
 python main.py run --dataset AUTH-001 --method multi-agent
 python main.py agents AUTH-001 --latest
 python main.py import-manual path/to/manual.json
-python main.py evaluate
-python main.py evaluate --llm  # предварительная, не экспертная оценка
-python main.py export-expert
-python main.py report
+python main.py evaluate --experiment-id pilot_v2
+python main.py evaluate --llm --experiment-id pilot_v2  # только после утверждения эталонов
+python main.py export-expert --experiment-id pilot_v2
+python main.py report --experiment-id pilot_v2
 ```
 
 Pilot: один прогон каждого генеративного метода для AUTH-001. Full: 10 наборов, 3 повтора. Ошибки сохраняются как ошибки; `--resume` пропускает завершённые пары dataset/method/replicate. Вариант без ReviewAgent: `--method multi-agent-no-review`.
@@ -39,4 +42,8 @@ Pilot: один прогон каждого генеративного мето�
 
 Требования и эталоны находятся в разных папках. Генераторы читают только `datasets/requirements`. Все автоматически подготовленные эталоны имеют `DRAFT`; эксперт должен проверить и утвердить их до основного эксперимента. Структурная проверка не заменяет оценку семантической корректности. Метрики, требующие семантического сопоставления или экспертного решения, остаются неопределёнными. Токены сохраняются, если Ollama/SDK их возвращает.
 
-Пилот записывает индивидуальные JSON в `results/raw`, оценку — в `results/evaluated`; `report` формирует CSV/Markdown и графики по фактическим завершённым данным. Экспорт экспертной формы не показывает метод; таблица соответствия хранится отдельно в `results/evaluated/blinding_key.json`.
+Pilot v1 сохранён в `results/raw/pilot_v1`, `results/evaluated/pilot_v1` и `results/experiments/pilot_v1`. Новые версии используют отдельные каталоги по `experiment-id`; результаты и отчёты не смешиваются. Full рассчитан на 90 запусков (10 наборов × 3 метода × 3 повтора), поддерживает `--resume` и ограничивает число попыток одной комбинации значением `max_attempts_per_case` (2 по умолчанию).
+
+`results/reference_review.csv` содержит требования, черновые эталонные проверки и вопросы по всем наборам. Заполните экспертные поля вручную; генераторы не изменяют и не утверждают эталоны. LLM-оценщик до ручного статуса `APPROVED` откажется оценивать реальные результаты. `python main.py validate-evaluator` проверяет пять коротких синтетических примеров на `qwen3:4b` и сохраняет токены, длительность и валидность в `results/evaluator_validation.json`.
+
+Для ручной слепой проверки Pilot v1 используйте `results/experiments/pilot_v1/pilot_blinded_expert_sample.csv`. Выборка содержит до трёх проверок на метод; поле метода и ключ соответствия хранятся отдельно. Новый запуск сохраняет аналогичную форму в каталоге эксперимента. Чёрно-белые графики, CSV-таблицы и Markdown-отчёт пишутся в `results/experiments/<experiment-id>`.

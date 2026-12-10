@@ -14,14 +14,19 @@ def evaluate_all(experiment_id='pilot_v2'):
   ref=json.loads((ROOT/'datasets/reference'/f"{d['dataset_id']}.json").read_text(encoding='utf-8'));m['reference_version']=ref.get('reference_version');m['reference_approval_status']=ref.get('approval_status')
   llmpath=out/f"llm_{d['run_id']}.json"
   if llmpath.exists():
-   llm=json.loads(llmpath.read_text(encoding='utf-8'));a=llm.get('assessment')
-   if a:
-    m['reference_completeness_pct']=100*len(set(a['reference_matches']))/len(ref['checks']) if ref['checks'] else None
-    m['correctness_pct']=100*len(set(a['valid_candidate_check_ids']))/len(d['result'].get('checks',[])) if d['result'].get('checks') else None
-    duplicate_ids={x for pair in a['duplicate_candidate_check_pairs'] for x in pair}
-    m['exact_or_semantic_duplicates_pct']=100*len(duplicate_ids)/len(d['result'].get('checks',[])) if d['result'].get('checks') else None
-    m['unsupported_checks_pct']=100*len(set(a['unsupported_candidate_check_ids']))/len(d['result'].get('checks',[])) if d['result'].get('checks') else None
-    m['clarification_recall_pct']=100*len(set(a['matched_reference_question_ids']))/len(ref['clarification_questions']) if ref['clarification_questions'] else None
+   llm=json.loads(llmpath.read_text(encoding='utf-8'));a=llm.get('assessments')
+   if a and not llm.get('errors') and llm.get('reference_approval_status')=='APPROVED':
+    nchecks=len(d['result'].get('checks',[]))
+    m['correctness_pct']=100*len(a['content_correctness']['supported_check_ids'])/nchecks if nchecks and 'content_correctness' in a else None
+    m['expected_result_alignment_pct']=100*len(a['expected_result_alignment']['aligned_check_ids'])/nchecks if nchecks and 'expected_result_alignment' in a else None
+    matched_refs={x['reference_id'] for x in a.get('reference_matching',{}).get('matches',[])}
+    m['reference_completeness_pct']=100*len(matched_refs)/len(ref['checks']) if ref['checks'] else None
+    duplicate_ids={check_id for pair in a.get('semantic_duplicates',{}).get('duplicate_pairs',[]) for check_id in pair}
+    m['exact_or_semantic_duplicates_pct']=100*len(duplicate_ids)/nchecks if nchecks else None
+    unsupported=a.get('content_correctness',{}).get('unsupported_check_ids',[])
+    m['unsupported_checks_pct']=100*len(unsupported)/nchecks if nchecks else None
+    matched_questions={x['reference_question_id'] for x in a.get('clarification_matching',{}).get('matches',[])}
+    m['clarification_recall_pct']=100*len(matched_questions)/len(ref['clarification_questions']) if ref['clarification_questions'] else None
     m['llm_assessment_type']='Предварительная LLM-оценка, не экспертная'
   outd={'run_id':d['run_id'],'experiment_id':experiment_id,'dataset_id':d['dataset_id'],'method':d['method'],'replicate':d['replicate'],'metrics':m,'expert_assessment':None,'llm_assessment':None}
   (out/f"{d['run_id']}.json").write_text(json.dumps(outd,ensure_ascii=False,indent=2)+'\n',encoding='utf-8');n+=1

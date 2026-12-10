@@ -30,7 +30,7 @@ async def execute(d,method,rep=1,experiment_id='pilot_v2'):
   result.uncovered_requirement_ids=sorted(known-covered)
   data['result']=result.model_dump();data['raw_responses']=raw;data['usage']=usage_total(usages);data['usage']['per_agent']={n:{'calls':u.calls,'input_tokens':u.input_tokens,'output_tokens':u.output_tokens,'generation_seconds':u.generation_seconds,'calls_detail':u.call_records} for n,u in usages.items()};data['timing']['generation_seconds']=data['usage']['generation_seconds'];data['status']='completed'
  except Exception as e:
-  data['status']='failed';data['error_type']=type(e).__name__;data['error']=str(e);data['raw_responses'].update(getattr(e,'partial_raw_responses',{}))
+  data['status']='failed';data['error_type']=type(e).__name__;data['error']=str(e);data['invalid_response_attempts']=getattr(e,'invalid_response_attempts',0);data['raw_responses'].update(getattr(e,'partial_raw_responses',{}))
   failed_usages=getattr(e,'partial_usages',{})
   if failed_usages:
    data['usage']=usage_total(failed_usages);data['usage']['per_agent']={n:{'calls':u.calls,'input_tokens':u.input_tokens,'output_tokens':u.output_tokens,'generation_seconds':u.generation_seconds,'calls_detail':u.call_records} for n,u in failed_usages.items()};data['timing']['generation_seconds']=data['usage']['generation_seconds']
@@ -41,11 +41,14 @@ async def execute(d,method,rep=1,experiment_id='pilot_v2'):
  return data
 
 def exists(d,m,r,experiment_id):
+ attempts=0
  for p in (ROOT/'results/raw'/experiment_id).glob('*.json'):
   try:x=json.loads(p.read_text(encoding='utf-8'))
   except Exception:continue
-  if x.get('status')=='completed' and (x.get('dataset_id'),x.get('method'),x.get('replicate'))==(d,m,r):return True
- return False
+  if (x.get('dataset_id'),x.get('method'),x.get('replicate'))==(d,m,r):
+   if x.get('status')=='completed':return True
+   attempts+=1
+ return attempts>=load_config()['ollama'].get('max_attempts_per_case',2)
 async def resume_pending_reviews(experiment_id='pilot_v2'):
  from src.orchestration.workflow import apply_review
  pending=[]
@@ -84,6 +87,6 @@ async def run_experiment(mode='pilot',dataset=None,method=None,resume=False,expe
  for d in ds:
   for m in ms:
    for r in range(1,reps+1):
-    if resume and exists(d,m,r,experiment_id):print(f'Пропуск готового запуска: {d} / {m} / {r}');continue
+    if resume and exists(d,m,r,experiment_id):print(f'Пропуск завершённого или исчерпавшего лимит запуска: {d} / {m} / {r}');continue
     fail+=int((await execute(d,m,r,experiment_id))['status']!='completed')
  print(f'Успешно: {total-fail}/{total}; ошибок: {fail}');return fail

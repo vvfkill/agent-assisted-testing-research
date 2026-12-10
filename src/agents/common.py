@@ -28,4 +28,4 @@ async def invoke(agent,prompt,dataset_id,method,expect_checks=True):
             if expect_checks and not obj.checks: raise ValueError('checks пуст; верни конкретные проверяемые сценарии с заполненными обязательными полями')
             return GenerationResult(dataset_id=dataset_id,method=method,**obj.model_dump()),raw
         except (ValueError,json.JSONDecodeError,ValidationError,TypeError) as exc: errors.append(str(exc))
-    raise StructuredOutputError('Структурированный ответ не прошёл проверку после одной повторной попытки: '+'; '.join(errors),raws,agent.usage)
+    exc=StructuredOutputError('Структурированный ответ не прошёл проверку после одной повторной попытки: '+'; '.join(errors),raws,agent.usage);exc.invalid_response_attempts=len(raws);raise exc
